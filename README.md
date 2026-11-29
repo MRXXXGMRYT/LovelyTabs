@@ -1,6 +1,6 @@
 # MotionTabs
 
-**v1.3.0**
+**v1.4.0**
 
 A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, and a settings panel you open by nudging the right edge of the screen.
 
@@ -53,7 +53,7 @@ You do not need to know how to code. You need about two minutes.
 
 ### Step 1 — Download and unzip
 
-Open the **[latest release](https://github.com/MRXXXGMRYT/MotionTabs/releases/latest)** and download **`MotionTabs-v1.3.0.zip`** from the **Assets** list at the bottom of the release notes.
+Open the **[latest release](https://github.com/MRXXXGMRYT/MotionTabs/releases/latest)** and download **`MotionTabs-v1.4.0.zip`** from the **Assets** list at the bottom of the release notes.
 
 1. Find the ZIP in your `Downloads` folder.
 2. Right-click it → **Extract All…** → **Extract**.
