@@ -39,7 +39,8 @@
 
   var advToggle = document.getElementById("advToggle");
   var advBody = document.getElementById("advBody");
-  var advNote = document.getElementById("advNote");
+  var imageHint = document.getElementById("imageHint");
+  var videoHint = document.getElementById("videoHint");
   var imagePick = document.getElementById("imagePick");
   var videoPick = document.getElementById("videoPick");
   var imageName = document.getElementById("imageName");
@@ -47,6 +48,7 @@
   var imageThumb = document.getElementById("imageThumb");
   var videoThumb = document.getElementById("videoThumb");
   var fileInput = document.getElementById("mediaFile");
+  var miniTpl = document.getElementById("miniTpl");
 
   var picker = document.getElementById("picker");
   var pickerCard = picker.querySelector(".picker-card");
@@ -251,7 +253,7 @@
   function replaceMedia(slot, file) {
     var type = mediaTypeFor(file, slot);
     if (!type) {
-      flash(slot === "image" ? "Image must be PNG, JPG, WebP or SVG" : "Video must be MP4, GIF or APNG");
+      flash(slot, slot === "image" ? "PNG, JPG, WebP or SVG only" : "MP4, GIF or APNG only");
       return Promise.resolve(false);
     }
     var rec = {
@@ -271,7 +273,7 @@
       refreshAdv();
       return true;
     }).catch(function () {
-      flash("Could not save that file");
+      flash(slot, "Could not save that file");
       return false;
     });
   }
@@ -399,7 +401,8 @@
     customBtn.classList.toggle("active", onColor && !isWhite && !isBlack);
     customChip.style.background = sceneCss(c);
     customLabel.textContent = c.type === "gradient" ? "Custom gradient" : "Custom color";
-    useMediaBtn.classList.toggle("active", !onColor);
+    // Only useful while a flat fill is on screen.
+    useMediaBtn.hidden = !onColor;
     dimRow.classList.toggle("disabled", onColor);
     dimRow.inert = onColor;
   }
@@ -635,18 +638,23 @@
 
   /* ---------- advanced settings: custom media ---------- */
 
-  var NOTE_TEXT = advNote.textContent;
-  var noteTimer = 0;
+  var HINTS = {
+    image: { el: imageHint, text: imageHint.textContent, timer: 0 },
+    video: { el: videoHint, text: videoHint.textContent, timer: 0 }
+  };
   var pendingSlot = null;
 
-  function flash(message) {
-    advNote.textContent = message;
-    advNote.classList.add("warn");
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(function () {
-      advNote.textContent = NOTE_TEXT;
-      advNote.classList.remove("warn");
-    }, 2800);
+  // Format errors land on the slot's own hint line, then it reverts.
+  function flash(slot, message) {
+    var hint = HINTS[slot];
+    if (!hint) return;
+    hint.el.textContent = message;
+    hint.el.classList.add("warn");
+    clearTimeout(hint.timer);
+    hint.timer = setTimeout(function () {
+      hint.el.textContent = hint.text;
+      hint.el.classList.remove("warn");
+    }, 2600);
   }
 
   function renderThumb(host, slot) {
@@ -1040,6 +1048,18 @@
   }
 
   /* ---------- boot ---------- */
+
+  // Both background cards carry the same scaled browser chrome.
+  function buildPreviews() {
+    if (!miniTpl || !miniTpl.content) return;
+    var cards = bgcards.querySelectorAll("[data-bg]");
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].querySelector(".mini")) continue;
+      cards[i].appendChild(miniTpl.content.cloneNode(true));
+    }
+  }
+
+  buildPreviews();
 
   loadState().then(loadMedia).then(function () {
     if (!hasStoredMotion && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

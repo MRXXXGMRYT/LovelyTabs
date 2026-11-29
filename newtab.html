@@ -61,37 +61,23 @@
   </section>
 
   <section class="row col">
-    <span class="label">Background</span>
-    <div class="bgcards" id="bgcards">
-      <button class="bgcard" type="button" data-bg="white" aria-label="White background" aria-pressed="false">
-        <span class="mini"></span>
-      </button>
-      <button class="bgcard" type="button" data-bg="black" aria-label="Black background" aria-pressed="false">
-        <span class="mini"></span>
+    <span class="label">Search bar Width <b id="widthVal">600px</b></span>
+    <input class="range" id="width" type="range" min="360" max="900" step="10" value="600" aria-label="Search bar width">
+  </section>
+
+  <section class="row col">
+    <div class="row">
+      <span class="label">Animation<small>Animated background</small></span>
+      <button class="switch" id="motion" type="button" role="switch" aria-checked="true" aria-label="Animated background">
+        <span class="knob"></span>
       </button>
     </div>
-    <button class="custom" id="custom" type="button">
-      <i class="chip" id="customChip"></i>
-      <span id="customLabel">Custom color</span>
-    </button>
-    <button class="media-btn" id="useMedia" type="button">
+    <button class="media-btn" id="useMedia" type="button" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
         <path d="M10 10.2v3.6l3.2-1.8z" fill="currentColor"/>
       </svg>
       Use video / image
-    </button>
-  </section>
-
-  <section class="row col">
-    <span class="label">Width <b id="widthVal">600px</b></span>
-    <input class="range" id="width" type="range" min="360" max="900" step="10" value="600" aria-label="Search bar width">
-  </section>
-
-  <section class="row">
-    <span class="label">Motion<small>Video background</small></span>
-    <button class="switch" id="motion" type="button" role="switch" aria-checked="true" aria-label="Motion background">
-      <span class="knob"></span>
     </button>
   </section>
 
@@ -103,6 +89,18 @@
   <section class="row col" id="dimRow">
     <span class="label">Dim <b id="dimVal">18%</b></span>
     <input class="range" id="dim" type="range" min="0" max="60" step="1" value="18" aria-label="Background dim">
+  </section>
+
+  <section class="row col">
+    <span class="label">Background</span>
+    <div class="bgcards" id="bgcards">
+      <button class="bgcard" type="button" data-bg="white" aria-label="White background" aria-pressed="false"></button>
+      <button class="bgcard" type="button" data-bg="black" aria-label="Black background" aria-pressed="false"></button>
+    </div>
+    <button class="custom" id="custom" type="button">
+      <i class="chip" id="customChip"></i>
+      <span id="customLabel">Custom color</span>
+    </button>
   </section>
 
   <section class="adv">
@@ -118,7 +116,7 @@
         <span class="adv-thumb" id="imageThumb" aria-hidden="true"></span>
         <span class="adv-meta">
           <span class="adv-name" id="imageName">Default image</span>
-          <span class="adv-hint">PNG, JPG, WebP, SVG</span>
+          <span class="adv-hint" id="imageHint">PNG, JPG, WebP, SVG</span>
         </span>
         <button class="adv-btn" id="imagePick" type="button">Replace</button>
       </div>
@@ -127,17 +125,44 @@
         <span class="adv-thumb" id="videoThumb" aria-hidden="true"></span>
         <span class="adv-meta">
           <span class="adv-name" id="videoName">Default video</span>
-          <span class="adv-hint">MP4, GIF, APNG</span>
+          <span class="adv-hint" id="videoHint">MP4, GIF, APNG</span>
         </span>
         <button class="adv-btn" id="videoPick" type="button">Replace</button>
       </div>
-
-      <p class="adv-note" id="advNote">Replacing overwrites the current file. No backup is kept.</p>
     </div>
   </section>
 </aside>
 
 <input id="mediaFile" type="file" hidden>
+
+<template id="miniTpl">
+  <span class="mini" aria-hidden="true">
+    <span class="mini-tabs">
+      <span class="mini-tab">
+        <img class="mini-fav" src="assets/icon16.png" alt="">
+        <span class="mini-title">New Tab</span>
+        <span class="mini-x">&#10005;</span>
+      </span>
+      <span class="mini-plus">+</span>
+    </span>
+    <span class="mini-bar">
+      <span class="mini-nav">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.7-6.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20.5 3.5v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="mini-url">
+        <svg class="mini-g" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span class="mini-ph">Ask Google or type a URL</span>
+      </span>
+    </span>
+  </span>
+</template>
 
 <div class="picker" id="picker" aria-hidden="true" inert>
   <div class="picker-card" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">

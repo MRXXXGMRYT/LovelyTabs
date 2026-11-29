@@ -321,7 +321,7 @@ html[data-theme="light"] .search {
 
 .bgcard {
   position: relative;
-  height: 104px;
+  height: 126px;
   padding: 0;
   border-radius: 16px;
   border: 1px solid var(--glass-brd);
@@ -334,28 +334,135 @@ html[data-theme="light"] .search {
 .bgcard[data-bg="white"] { background: #ffffff; }
 .bgcard[data-bg="black"] { background: #000000; }
 
-/* mini search bar: same pill as the real one, centred in the preview */
-.bgcard .mini {
+/* the preview is a scaled browser window: tab strip, toolbar, URL bar */
+.mini {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 66%;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.mini-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 26px;
+  padding: 0 4px;
+  flex: 0 0 auto;
+}
+
+.mini-tab {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 84%;
   height: 20px;
+  padding: 0 5px 0 4px;
+  border-radius: 6px 6px 0 0;
+}
+
+.mini-fav {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.mini-title {
+  font-size: 6.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-x {
+  font-size: 6.5px;
+  line-height: 1;
+  opacity: 0.5;
+  flex: 0 0 auto;
+}
+
+.mini-plus {
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.6;
+  padding-bottom: 6px;
+  flex: 0 0 auto;
+}
+
+.mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 5px;
+  flex: 0 0 auto;
+}
+
+.mini-nav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  opacity: 0.7;
+}
+
+.mini-nav svg {
+  display: block;
+  width: 7px;
+  height: 7px;
+}
+
+.mini-url {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 16px;
+  padding: 0 5px;
   border-radius: 999px;
 }
 
-.bgcard[data-bg="white"] .mini {
-  background: rgba(246, 246, 250, 0.98);
-  border: 1px solid rgba(18, 18, 24, 0.20);
-  box-shadow: 0 5px 14px rgba(20, 20, 30, 0.16);
+.mini-g {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
 }
 
-.bgcard[data-bg="black"] .mini {
-  background: rgba(38, 38, 45, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.6);
+.mini-ph {
+  font-size: 6.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
+/* light chrome */
+.bgcard[data-bg="white"] .mini-tabs { background: #dee1e6; }
+.bgcard[data-bg="white"] .mini-tab { background: #ffffff; color: #3c4043; }
+.bgcard[data-bg="white"] .mini-plus { color: #5f6368; }
+.bgcard[data-bg="white"] .mini-bar {
+  background: #ffffff;
+  color: #5f6368;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.11);
+}
+.bgcard[data-bg="white"] .mini-url { background: #f1f3f4; }
+
+/* dark chrome */
+.bgcard[data-bg="black"] .mini-tabs { background: #202124; }
+.bgcard[data-bg="black"] .mini-tab { background: #35363a; color: #e8eaed; }
+.bgcard[data-bg="black"] .mini-plus { color: #9aa0a6; }
+.bgcard[data-bg="black"] .mini-bar {
+  background: #292a2d;
+  color: #9aa0a6;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.bgcard[data-bg="black"] .mini-url { background: #3c4043; }
+.bgcard[data-bg="black"] .mini-ph { color: #bdc1c6; }
 
 .bgcard:hover {
   transform: translateY(-1px);
@@ -434,13 +541,7 @@ html[data-theme="light"] .search {
   border-color: color-mix(in srgb, var(--txt) 22%, transparent);
 }
 
-.media-btn.active {
-  color: var(--txt);
-  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.media-btn.active svg { opacity: 1; color: var(--accent); }
+.media-btn[hidden] { display: none; }
 
 .media-btn:focus-visible {
   outline: none;
@@ -954,6 +1055,8 @@ html[data-theme="light"] .search {
   color: var(--muted);
 }
 
+.adv-hint.warn { color: var(--accent); }
+
 .adv-btn {
   flex: 0 0 auto;
   padding: 6px 10px;
@@ -977,15 +1080,6 @@ html[data-theme="light"] .search {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
-
-.adv-note {
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-.adv-note.warn { color: var(--accent); }
 
 /* ---------- reduced motion ---------- */
 
