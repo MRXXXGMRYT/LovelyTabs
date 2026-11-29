@@ -1,4 +1,3 @@
-/* Animated Start — new tab controller */
 (function () {
   "use strict";
 
@@ -83,8 +82,6 @@
   var EDGE_PX = 46;
   var hasStoredMotion = false;
 
-  /* ---------- storage ---------- */
-
   function chromeStore() {
     return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local
       ? chrome.storage.local
@@ -100,33 +97,28 @@
           Object.assign(state, raw);
           if (typeof raw.motion === "boolean") hasStoredMotion = true;
         }
-      } catch (e) { /* corrupt mirror, keep defaults */ }
+      } catch (e) {  }
       return Promise.resolve();
     }
     return store.get(null).then(function (saved) {
       if (!saved) return;
       Object.assign(state, saved);
       if (typeof saved.motion === "boolean") hasStoredMotion = true;
-    }).catch(function () { /* storage unavailable, keep defaults */ });
+    }).catch(function () {  });
   }
 
   var saveTimer = 0;
 
   function saveState() {
-    try { localStorage.setItem("sp", JSON.stringify(state)); } catch (e) { /* quota / private mode */ }
+    try { localStorage.setItem("sp", JSON.stringify(state)); } catch (e) {  }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       var store = chromeStore();
       if (!store) return;
       var p = store.set(state);
-      if (p && p.catch) p.catch(function () { /* write failed, mirror still holds it */ });
+      if (p && p.catch) p.catch(function () {  });
     }, 150);
   }
-
-  /* ---------- media store ----------
-     Custom files are Blobs in IndexedDB. Base64 in chrome.storage would inflate
-     a 5 MB clip to ~7 MB of string and stall the panel while it parses.
-     Only the metadata rides along in the settings object. */
 
   var MEDIA_DB = "motiontabs-media";
   var MEDIA_STORE = "media";
@@ -169,7 +161,6 @@
     }
   }
 
-  // Returns a MIME string when the file belongs to the slot, null otherwise.
   function mediaTypeFor(file, slot) {
     var table = slot === "image" ? IMAGE_TYPES : VIDEO_TYPES;
     var type = (file.type || "").toLowerCase();
@@ -281,8 +272,6 @@
     });
   }
 
-  /* ---------- appearance ---------- */
-
   function applyTheme() {
     root.setAttribute("data-theme", state.theme);
     var picks = themes.querySelectorAll("[data-theme-pick]");
@@ -310,9 +299,12 @@
     widthVal.textContent = state.width + "px";
   }
 
-  /* ---------- colour + gradient background ---------- */
-
   function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+
+  function numIn(value, lo, hi, fallback) {
+    if (typeof value !== "number" || !isFinite(value)) return fallback;
+    return clamp(Math.round(value), lo, hi);
+  }
 
   function isHex(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v); }
 
@@ -358,6 +350,10 @@
   function normalizeState() {
     if (state.theme !== "light") state.theme = "dark";
     if (state.bg !== "color") state.bg = "media";
+    if (typeof state.motion !== "boolean") state.motion = DEFAULTS.motion;
+    state.blur = numIn(state.blur, 0, 40, DEFAULTS.blur);
+    state.dim = numIn(state.dim, 0, 60, DEFAULTS.dim);
+    state.width = numIn(state.width, 360, 900, DEFAULTS.width);
     var c = state.color;
     if (!c || typeof c !== "object") c = {};
     state.color = {
@@ -366,7 +362,7 @@
       c2: isHex(c.c2) ? c.c2.toLowerCase() : "#ff5f9e",
       angle: typeof c.angle === "number" ? clamp(Math.round(c.angle), 0, 360) : 135
     };
-    // Always a fresh object: DEFAULTS.media is shared and must stay untouched.
+
     var media = state.media && typeof state.media === "object" ? state.media : {};
     var clean = {};
     MEDIA_KEYS.forEach(function (slot) {
@@ -404,7 +400,7 @@
     customBtn.classList.toggle("active", onColor && !isWhite && !isBlack);
     customChip.style.background = sceneCss(c);
     customLabel.textContent = c.type === "gradient" ? "Custom gradient" : "Custom color";
-    // Only useful while a flat fill is on screen.
+
     useMediaBtn.hidden = !onColor;
     dimRow.classList.toggle("disabled", onColor);
     dimRow.inert = onColor;
@@ -424,14 +420,11 @@
     syncBackgroundUi();
   }
 
-  // A replaced file must not reuse the element holding the old source.
   function refreshLayers() {
     dropVideo();
     dropStill();
     applyScene();
   }
-
-  /* ---------- picker ---------- */
 
   var draft = null;
   var activeStop = 0;
@@ -530,9 +523,6 @@
     saveState();
   }
 
-  /* ---------- media layers ---------- */
-
-  // GIF and APNG play in an <img>; only MP4 goes through the video decoder.
   function motionIsStill() {
     return Boolean(mediaUrls.video) && isAnimatedStill(mediaTypes.video);
   }
@@ -573,7 +563,7 @@
     stage.appendChild(v);
     videoEl = v;
     var p = v.play();
-    if (p && p.catch) p.catch(function () { /* retried on first gesture */ });
+    if (p && p.catch) p.catch(function () {  });
     return v;
   }
 
@@ -586,7 +576,7 @@
     if (decoded) {
       v.pause();
       v.removeAttribute("src");
-      v.load(); // frees the decoder and buffered data
+      v.load();
     }
     setTimeout(function () {
       if (!decoded) v.removeAttribute("src");
@@ -639,15 +629,12 @@
     if (state.bg === "media") applyScene();
   }
 
-  /* ---------- advanced settings: custom media ---------- */
-
   var HINTS = {
     image: { el: imageHint, text: imageHint.textContent, timer: 0 },
     video: { el: videoHint, text: videoHint.textContent, timer: 0 }
   };
   var pendingSlot = null;
 
-  // Format errors land on the slot's own hint line, then it reverts.
   function flash(slot, message) {
     var hint = HINTS[slot];
     if (!hint) return;
@@ -672,7 +659,7 @@
         if (el.getAttribute("src") !== src) el.src = src;
         if (wantVideo && el.paused) {
           var again = el.play();
-          if (again && again.catch) again.catch(function () { /* preview stays paused */ });
+          if (again && again.catch) again.catch(function () {  });
         }
         return;
       }
@@ -689,7 +676,7 @@
       node.preload = "metadata";
       node.src = src;
       var p = node.play();
-      if (p && p.catch) p.catch(function () { /* preview stays paused */ });
+      if (p && p.catch) p.catch(function () {  });
     } else {
       node = document.createElement("img");
       node.alt = "";
@@ -711,7 +698,17 @@
 
   function clearThumbs() {
     [imageThumb, videoThumb].forEach(function (host) {
-      while (host.firstChild) host.removeChild(host.firstChild);
+      while (host.firstChild) {
+        var node = host.firstChild;
+        if (node.tagName === "VIDEO") {
+          node.pause();
+          node.removeAttribute("src");
+          node.load();
+        } else if (node.removeAttribute) {
+          node.removeAttribute("src");
+        }
+        host.removeChild(node);
+      }
     });
   }
 
@@ -739,8 +736,6 @@
     replaceMedia(slot, file);
   }
 
-  /* ---------- panel + edge ---------- */
-
   function openPanel() {
     panelOpen = true;
     panel.inert = false;
@@ -763,8 +758,6 @@
     if (panelOpen) closePanel();
     else openPanel();
   }
-
-  /* ---------- wiring ---------- */
 
   themes.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-theme-pick]");
@@ -918,7 +911,7 @@
         writeActive(res.sRGBHex);
         readStopIntoHsv();
         renderPicker();
-      }).catch(function () { /* cancelled */ });
+      }).catch(function () {  });
     });
   }
 
@@ -976,8 +969,6 @@
     if (!panelOpen) handle.classList.remove("show");
   });
 
-  /* ---------- search suggestions ---------- */
-
   var SUGGEST_URL = "https://suggestqueries.google.com/complete/search";
   var SUGGEST_MAX = 8;
   var SUGGEST_DEBOUNCE = 140;
@@ -1020,7 +1011,6 @@
     row.scrollIntoView({ block: "nearest" });
   }
 
-  // Remote text: every row is cloned from the template and filled with textContent.
   function renderSuggests(list, query) {
     var frag = document.createDocumentFragment();
     var lower = query.toLowerCase();
@@ -1079,7 +1069,7 @@
         renderSuggests(list, query);
       })
       .catch(function () {
-        // Offline, blocked, or superseded: the dropdown just stays closed.
+
         if (seq === suggestSeq) hideSuggests();
       });
   }
@@ -1117,7 +1107,6 @@
     }
   });
 
-  // pointerdown fires before blur, so the click lands before focus leaves the bar.
   suggests.addEventListener("pointerdown", function (e) {
     var row = e.target.closest ? e.target.closest(".suggest") : null;
     if (!row) return;
@@ -1174,28 +1163,25 @@
       videoEl.pause();
     } else if (state.motion) {
       var p = videoEl.play();
-      if (p && p.catch) p.catch(function () { /* stays paused until gesture */ });
+      if (p && p.catch) p.catch(function () {  });
     }
   });
 
-  // Some Chrome builds gate autoplay on the first interaction.
   document.addEventListener("pointerdown", function retry() {
     if (state.motion && videoEl && videoEl.tagName === "VIDEO" && videoEl.paused) {
       var p = videoEl.play();
-      if (p && p.catch) p.catch(function () { /* ignore */ });
+      if (p && p.catch) p.catch(function () {  });
     }
     document.removeEventListener("pointerdown", retry);
   });
-
-  /* ---------- cross-tab sync ---------- */
 
   function watchStorage() {
     if (typeof chrome === "undefined" || !chrome.storage || !chrome.storage.onChanged) return;
     chrome.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
       var mediaChanged = false;
+      var sceneChanged = false;
       if (changes.media) {
-        // Our own write echoes back; the blobs are already loaded, so skip the reload.
         if (JSON.stringify(changes.media.newValue || {}) === mediaGuard) mediaGuard = "";
         else mediaChanged = true;
       }
@@ -1204,6 +1190,7 @@
         var next = changes[key].newValue;
         if (next === undefined) return;
         state[key] = next;
+        if (key === "bg" || key === "motion" || key === "color" || key === "media") sceneChanged = true;
       });
       normalizeState();
       applyTheme();
@@ -1212,16 +1199,11 @@
       applyWidth();
       motionBtn.setAttribute("aria-checked", String(state.motion));
       if (mediaChanged) reloadMedia();
-      else {
-        applyScene();
-        refreshAdv();
-      }
+      else if (sceneChanged) applyScene();
+      refreshAdv();
     });
   }
 
-  /* ---------- boot ---------- */
-
-  // Both background cards carry the same scaled browser chrome.
   function buildPreviews() {
     if (!miniTpl || !miniTpl.content) return;
     var cards = bgcards.querySelectorAll("[data-bg]");

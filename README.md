@@ -1,6 +1,6 @@
 # MotionTabs
 
-**v1.1.0**
+**v1.3.0**
 
 Lightweight Chrome new-tab replacement: fullscreen video or still background, glass search bar, solid or gradient colours, dark / light themes, and your own background media.
 
