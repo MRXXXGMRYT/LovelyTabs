@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "MotionTabs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A lightweight animated new tab: glass search bar, video or still background, custom colours and gradients, dark / light themes.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "unlimitedStorage"],
   "icons": {
     "16": "assets/icon16.png",
     "32": "assets/icon32.png",

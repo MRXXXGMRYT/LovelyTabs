@@ -104,7 +104,40 @@
     <span class="label">Dim <b id="dimVal">18%</b></span>
     <input class="range" id="dim" type="range" min="0" max="60" step="1" value="18" aria-label="Background dim">
   </section>
+
+  <section class="adv">
+    <button class="adv-toggle" id="advToggle" type="button" aria-expanded="false" aria-controls="advBody">
+      <span>Advance settings</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <div class="adv-body" id="advBody" hidden>
+      <div class="adv-row">
+        <span class="adv-thumb" id="imageThumb" aria-hidden="true"></span>
+        <span class="adv-meta">
+          <span class="adv-name" id="imageName">Default image</span>
+          <span class="adv-hint">PNG, JPG, WebP, SVG</span>
+        </span>
+        <button class="adv-btn" id="imagePick" type="button">Replace</button>
+      </div>
+
+      <div class="adv-row">
+        <span class="adv-thumb" id="videoThumb" aria-hidden="true"></span>
+        <span class="adv-meta">
+          <span class="adv-name" id="videoName">Default video</span>
+          <span class="adv-hint">MP4, GIF, APNG</span>
+        </span>
+        <button class="adv-btn" id="videoPick" type="button">Replace</button>
+      </div>
+
+      <p class="adv-note" id="advNote">Replacing overwrites the current file. No backup is kept.</p>
+    </div>
+  </section>
 </aside>
+
+<input id="mediaFile" type="file" hidden>
 
 <div class="picker" id="picker" aria-hidden="true" inert>
   <div class="picker-card" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">

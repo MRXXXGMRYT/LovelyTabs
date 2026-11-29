@@ -9,7 +9,8 @@
     dim: 18,
     width: 600,
     bg: "media",
-    color: { type: "solid", c1: "#ffffff", c2: "#ff5f9e", angle: 135 }
+    color: { type: "solid", c1: "#ffffff", c2: "#ff5f9e", angle: 135 },
+    media: null
   };
 
   var root = document.documentElement;
@@ -35,6 +36,17 @@
   var customChip = document.getElementById("customChip");
   var customLabel = document.getElementById("customLabel");
   var useMediaBtn = document.getElementById("useMedia");
+
+  var advToggle = document.getElementById("advToggle");
+  var advBody = document.getElementById("advBody");
+  var advNote = document.getElementById("advNote");
+  var imagePick = document.getElementById("imagePick");
+  var videoPick = document.getElementById("videoPick");
+  var imageName = document.getElementById("imageName");
+  var videoName = document.getElementById("videoName");
+  var imageThumb = document.getElementById("imageThumb");
+  var videoThumb = document.getElementById("videoThumb");
+  var fileInput = document.getElementById("mediaFile");
 
   var picker = document.getElementById("picker");
   var pickerCard = picker.querySelector(".picker-card");
@@ -104,6 +116,164 @@
       var p = store.set(state);
       if (p && p.catch) p.catch(function () { /* write failed, mirror still holds it */ });
     }, 150);
+  }
+
+  /* ---------- media store ----------
+     Custom files are Blobs in IndexedDB. Base64 in chrome.storage would inflate
+     a 5 MB clip to ~7 MB of string and stall the panel while it parses.
+     Only the metadata rides along in the settings object. */
+
+  var MEDIA_DB = "motiontabs-media";
+  var MEDIA_STORE = "media";
+  var MEDIA_KEYS = ["image", "video"];
+  var FALLBACK = { image: "assets/bg.webp", video: "assets/bg.mp4" };
+  var IMAGE_TYPES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/svg+xml": "svg"
+  };
+  var VIDEO_TYPES = {
+    "video/mp4": "mp4",
+    "image/gif": "gif",
+    "image/apng": "apng"
+  };
+
+  var mediaUrls = { image: null, video: null };
+  var mediaTypes = { image: null, video: null };
+  var mediaNames = { image: "", video: "" };
+  var mediaGuard = "";
+  var dbPromise = null;
+
+  function extOf(name) {
+    var m = /\.([a-z0-9]+)$/i.exec(name || "");
+    return m ? m[1].toLowerCase() : "";
+  }
+
+  function mimeFromExt(ext) {
+    switch (ext) {
+      case "png": return "image/png";
+      case "jpg":
+      case "jpeg": return "image/jpeg";
+      case "webp": return "image/webp";
+      case "svg": return "image/svg+xml";
+      case "gif": return "image/gif";
+      case "apng": return "image/apng";
+      case "mp4": return "video/mp4";
+      default: return "";
+    }
+  }
+
+  // Returns a MIME string when the file belongs to the slot, null otherwise.
+  function mediaTypeFor(file, slot) {
+    var table = slot === "image" ? IMAGE_TYPES : VIDEO_TYPES;
+    var type = (file.type || "").toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(table, type)) return type;
+    var ext = extOf(file.name);
+    var guess = mimeFromExt(ext);
+    if (guess && Object.prototype.hasOwnProperty.call(table, guess)) return guess;
+    return null;
+  }
+
+  function isAnimatedStill(type) {
+    return type === "image/gif" || type === "image/apng";
+  }
+
+  function openMediaDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      var req = indexedDB.open(MEDIA_DB, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(MEDIA_STORE)) db.createObjectStore(MEDIA_STORE);
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("open failed")); };
+      req.onblocked = function () { reject(new Error("open blocked")); };
+    });
+    return dbPromise;
+  }
+
+  function mediaTx(mode, work) {
+    return openMediaDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(MEDIA_STORE, mode);
+        var req = work(tx.objectStore(MEDIA_STORE));
+        tx.oncomplete = function () { resolve(req.result); };
+        tx.onerror = function () { reject(tx.error || new Error("tx failed")); };
+        tx.onabort = function () { reject(tx.error || new Error("tx aborted")); };
+      });
+    });
+  }
+
+  function readMedia(slot) {
+    return mediaTx("readonly", function (store) { return store.get(slot); });
+  }
+
+  function writeMedia(slot, rec) {
+    return mediaTx("readwrite", function (store) { return store.put(rec, slot); });
+  }
+
+  function adoptMedia(slot, rec) {
+    if (mediaUrls[slot]) URL.revokeObjectURL(mediaUrls[slot]);
+    mediaUrls[slot] = URL.createObjectURL(rec.blob);
+    mediaTypes[slot] = rec.type || rec.blob.type || "";
+    mediaNames[slot] = rec.name || "Custom file";
+  }
+
+  function forgetMedia(slot) {
+    if (mediaUrls[slot]) URL.revokeObjectURL(mediaUrls[slot]);
+    mediaUrls[slot] = null;
+    mediaTypes[slot] = null;
+    mediaNames[slot] = "";
+  }
+
+  function loadMedia() {
+    return Promise.all(MEDIA_KEYS.map(function (slot) {
+      return readMedia(slot).then(function (rec) {
+        if (rec && rec.blob) adoptMedia(slot, rec);
+        else forgetMedia(slot);
+      }).catch(function () { forgetMedia(slot); });
+    }));
+  }
+
+  function reloadMedia() {
+    return loadMedia().then(function () {
+      refreshLayers();
+      refreshAdv();
+    });
+  }
+
+  function replaceMedia(slot, file) {
+    var type = mediaTypeFor(file, slot);
+    if (!type) {
+      flash(slot === "image" ? "Image must be PNG, JPG, WebP or SVG" : "Video must be MP4, GIF or APNG");
+      return Promise.resolve(false);
+    }
+    var rec = {
+      blob: file,
+      name: file.name,
+      type: type,
+      size: file.size,
+      at: Date.now()
+    };
+    return writeMedia(slot, rec).then(function () {
+      adoptMedia(slot, rec);
+      if (!state.media || typeof state.media !== "object") state.media = {};
+      state.media[slot] = { name: rec.name, type: rec.type, size: rec.size };
+      mediaGuard = JSON.stringify(state.media);
+      saveState();
+      refreshLayers();
+      refreshAdv();
+      return true;
+    }).catch(function () {
+      flash("Could not save that file");
+      return false;
+    });
   }
 
   /* ---------- appearance ---------- */
@@ -191,6 +361,20 @@
       c2: isHex(c.c2) ? c.c2.toLowerCase() : "#ff5f9e",
       angle: typeof c.angle === "number" ? clamp(Math.round(c.angle), 0, 360) : 135
     };
+    // Always a fresh object: DEFAULTS.media is shared and must stay untouched.
+    var media = state.media && typeof state.media === "object" ? state.media : {};
+    var clean = {};
+    MEDIA_KEYS.forEach(function (slot) {
+      var m = media[slot];
+      if (!m || typeof m !== "object") return;
+      if (typeof m.name !== "string" || typeof m.type !== "string") return;
+      clean[slot] = {
+        name: m.name.slice(0, 160),
+        type: m.type,
+        size: typeof m.size === "number" ? m.size : 0
+      };
+    });
+    state.media = clean;
   }
 
   function sceneCss(c) {
@@ -232,6 +416,13 @@
     }
     applyDim();
     syncBackgroundUi();
+  }
+
+  // A replaced file must not reuse the element holding the old source.
+  function refreshLayers() {
+    dropVideo();
+    dropStill();
+    applyScene();
   }
 
   /* ---------- picker ---------- */
@@ -335,13 +526,18 @@
 
   /* ---------- media layers ---------- */
 
+  // GIF and APNG play in an <img>; only MP4 goes through the video decoder.
+  function motionIsStill() {
+    return Boolean(mediaUrls.video) && isAnimatedStill(mediaTypes.video);
+  }
+
   function ensureStill() {
     if (stillEl) return stillEl;
     var img = new Image();
     img.className = "layer";
     img.alt = "";
     img.decoding = "async";
-    img.src = "assets/bg.webp";
+    img.src = mediaUrls.image || FALLBACK.image;
     stage.appendChild(img);
     stillEl = img;
     return img;
@@ -349,6 +545,16 @@
 
   function ensureVideo() {
     if (videoEl) return videoEl;
+    if (motionIsStill()) {
+      var img = new Image();
+      img.className = "layer";
+      img.alt = "";
+      img.decoding = "async";
+      img.src = mediaUrls.video;
+      stage.appendChild(img);
+      videoEl = img;
+      return img;
+    }
     var v = document.createElement("video");
     v.className = "layer";
     v.muted = true;
@@ -357,7 +563,7 @@
     v.playsInline = true;
     v.preload = "auto";
     v.disablePictureInPicture = true;
-    v.src = "assets/bg.mp4";
+    v.src = mediaUrls.video || FALLBACK.video;
     stage.appendChild(v);
     videoEl = v;
     var p = v.play();
@@ -368,12 +574,18 @@
   function dropVideo() {
     if (!videoEl) return;
     var v = videoEl;
+    var decoded = v.tagName === "VIDEO";
     videoEl = null;
     v.classList.remove("on");
-    v.pause();
-    v.removeAttribute("src");
-    v.load(); // frees the decoder and buffered data
-    setTimeout(function () { v.remove(); }, FADE_MS);
+    if (decoded) {
+      v.pause();
+      v.removeAttribute("src");
+      v.load(); // frees the decoder and buffered data
+    }
+    setTimeout(function () {
+      if (!decoded) v.removeAttribute("src");
+      v.remove();
+    }, FADE_MS);
   }
 
   function dropStill() {
@@ -394,8 +606,14 @@
       v.classList.add("on");
       setTimeout(dropStill, FADE_MS);
     };
-    if (v.readyState >= 3) reveal();
-    else v.addEventListener("canplay", reveal, { once: true });
+    if (v.tagName === "VIDEO") {
+      if (v.readyState >= 3) reveal();
+      else v.addEventListener("canplay", reveal, { once: true });
+    } else if (v.complete && v.naturalWidth) {
+      reveal();
+    } else {
+      v.addEventListener("load", reveal, { once: true });
+    }
   }
 
   function showStill() {
@@ -413,6 +631,101 @@
     state.motion = Boolean(on);
     motionBtn.setAttribute("aria-checked", String(state.motion));
     if (state.bg === "media") applyScene();
+  }
+
+  /* ---------- advanced settings: custom media ---------- */
+
+  var NOTE_TEXT = advNote.textContent;
+  var noteTimer = 0;
+  var pendingSlot = null;
+
+  function flash(message) {
+    advNote.textContent = message;
+    advNote.classList.add("warn");
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () {
+      advNote.textContent = NOTE_TEXT;
+      advNote.classList.remove("warn");
+    }, 2800);
+  }
+
+  function renderThumb(host, slot) {
+    var src = mediaUrls[slot] || FALLBACK[slot];
+    var type = mediaUrls[slot] ? mediaTypes[slot] : (slot === "image" ? "image/webp" : "video/mp4");
+    var wantVideo = slot === "video" && !isAnimatedStill(type);
+    var el = host.firstElementChild;
+
+    if (el) {
+      var sameKind = wantVideo ? el.tagName === "VIDEO" : el.tagName === "IMG";
+      if (sameKind) {
+        if (el.getAttribute("src") !== src) el.src = src;
+        if (wantVideo && el.paused) {
+          var again = el.play();
+          if (again && again.catch) again.catch(function () { /* preview stays paused */ });
+        }
+        return;
+      }
+      host.removeChild(el);
+    }
+
+    var node;
+    if (wantVideo) {
+      node = document.createElement("video");
+      node.muted = true;
+      node.loop = true;
+      node.autoplay = true;
+      node.playsInline = true;
+      node.preload = "metadata";
+      node.src = src;
+      var p = node.play();
+      if (p && p.catch) p.catch(function () { /* preview stays paused */ });
+    } else {
+      node = document.createElement("img");
+      node.alt = "";
+      node.decoding = "async";
+      node.src = src;
+    }
+    host.appendChild(node);
+  }
+
+  function refreshAdv() {
+    imageName.textContent = mediaUrls.image ? mediaNames.image : "Default image";
+    videoName.textContent = mediaUrls.video ? mediaNames.video : "Default video";
+    imageName.title = imageName.textContent;
+    videoName.title = videoName.textContent;
+    if (advBody.hidden) return;
+    renderThumb(imageThumb, "image");
+    renderThumb(videoThumb, "video");
+  }
+
+  function clearThumbs() {
+    [imageThumb, videoThumb].forEach(function (host) {
+      while (host.firstChild) host.removeChild(host.firstChild);
+    });
+  }
+
+  function setAdv(open) {
+    advToggle.setAttribute("aria-expanded", String(open));
+    advBody.hidden = !open;
+    if (open) refreshAdv();
+    else clearThumbs();
+  }
+
+  function pickFile(slot) {
+    pendingSlot = slot;
+    fileInput.accept = slot === "image"
+      ? "image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg"
+      : "video/mp4,image/gif,image/apng,.mp4,.gif,.apng";
+    fileInput.value = "";
+    fileInput.click();
+  }
+
+  function onFileChosen() {
+    var file = fileInput.files && fileInput.files[0];
+    var slot = pendingSlot;
+    pendingSlot = null;
+    if (!file || !slot) return;
+    replaceMedia(slot, file);
   }
 
   /* ---------- panel + edge ---------- */
@@ -616,6 +929,14 @@
     saveState();
   });
 
+  advToggle.addEventListener("click", function () {
+    setAdv(advBody.hidden);
+  });
+
+  imagePick.addEventListener("click", function () { pickFile("image"); });
+  videoPick.addEventListener("click", function () { pickFile("video"); });
+  fileInput.addEventListener("change", onFileChosen);
+
   handle.addEventListener("click", togglePanel);
   closeBtn.addEventListener("click", closePanel);
 
@@ -668,7 +989,7 @@
   });
 
   document.addEventListener("visibilitychange", function () {
-    if (!videoEl) return;
+    if (!videoEl || videoEl.tagName !== "VIDEO") return;
     if (document.hidden) {
       videoEl.pause();
     } else if (state.motion) {
@@ -679,7 +1000,7 @@
 
   // Some Chrome builds gate autoplay on the first interaction.
   document.addEventListener("pointerdown", function retry() {
-    if (state.motion && videoEl && videoEl.paused) {
+    if (state.motion && videoEl && videoEl.tagName === "VIDEO" && videoEl.paused) {
       var p = videoEl.play();
       if (p && p.catch) p.catch(function () { /* ignore */ });
     }
@@ -692,6 +1013,12 @@
     if (typeof chrome === "undefined" || !chrome.storage || !chrome.storage.onChanged) return;
     chrome.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
+      var mediaChanged = false;
+      if (changes.media) {
+        // Our own write echoes back; the blobs are already loaded, so skip the reload.
+        if (JSON.stringify(changes.media.newValue || {}) === mediaGuard) mediaGuard = "";
+        else mediaChanged = true;
+      }
       Object.keys(changes).forEach(function (key) {
         if (!(key in state)) return;
         var next = changes[key].newValue;
@@ -704,13 +1031,17 @@
       applyDim();
       applyWidth();
       motionBtn.setAttribute("aria-checked", String(state.motion));
-      applyScene();
+      if (mediaChanged) reloadMedia();
+      else {
+        applyScene();
+        refreshAdv();
+      }
     });
   }
 
   /* ---------- boot ---------- */
 
-  loadState().then(function () {
+  loadState().then(loadMedia).then(function () {
     if (!hasStoredMotion && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.motion = false;
     }
@@ -721,6 +1052,7 @@
     applyWidth();
     motionBtn.setAttribute("aria-checked", String(state.motion));
     applyScene();
+    refreshAdv();
     watchStorage();
   });
 })();
