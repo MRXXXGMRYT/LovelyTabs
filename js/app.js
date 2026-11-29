@@ -18,6 +18,9 @@
   var scrim = document.getElementById("scrim");
   var form = document.getElementById("search");
   var input = document.getElementById("q");
+  var searchbox = document.querySelector(".searchbox");
+  var suggests = document.getElementById("suggests");
+  var suggestTpl = document.getElementById("suggestTpl");
   var handle = document.getElementById("handle");
   var panel = document.getElementById("panel");
   var closeBtn = document.getElementById("close");
@@ -973,7 +976,175 @@
     if (!panelOpen) handle.classList.remove("show");
   });
 
+  /* ---------- search suggestions ---------- */
+
+  var SUGGEST_URL = "https://suggestqueries.google.com/complete/search";
+  var SUGGEST_MAX = 8;
+  var SUGGEST_DEBOUNCE = 140;
+
+  var suggestTimer = 0;
+  var suggestSeq = 0;
+  var suggestCtl = null;
+  var suggestItems = [];
+  var suggestActive = -1;
+
+  function hideSuggests() {
+    clearTimeout(suggestTimer);
+    suggestTimer = 0;
+    if (suggestCtl) {
+      suggestCtl.abort();
+      suggestCtl = null;
+    }
+    suggestSeq++;
+    suggestItems = [];
+    suggestActive = -1;
+    suggests.hidden = true;
+    suggests.textContent = "";
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+
+  function paintActive() {
+    var rows = suggests.children;
+    for (var i = 0; i < rows.length; i++) {
+      var on = i === suggestActive;
+      rows[i].classList.toggle("active", on);
+      rows[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+    var row = suggestActive >= 0 ? rows[suggestActive] : null;
+    if (!row) {
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    input.setAttribute("aria-activedescendant", row.id);
+    row.scrollIntoView({ block: "nearest" });
+  }
+
+  // Remote text: every row is cloned from the template and filled with textContent.
+  function renderSuggests(list, query) {
+    var frag = document.createDocumentFragment();
+    var lower = query.toLowerCase();
+    for (var i = 0; i < list.length; i++) {
+      var node = suggestTpl.content.firstElementChild.cloneNode(true);
+      node.id = "sug-" + i;
+      var text = node.querySelector(".suggest-text");
+      var item = list[i];
+      if (lower && item.toLowerCase().indexOf(lower) === 0) {
+        var mark = document.createElement("b");
+        mark.textContent = item.slice(0, query.length);
+        text.appendChild(mark);
+        text.appendChild(document.createTextNode(item.slice(query.length)));
+      } else {
+        text.textContent = item;
+      }
+      frag.appendChild(node);
+    }
+    suggests.textContent = "";
+    suggests.appendChild(frag);
+    suggestItems = list;
+    suggestActive = -1;
+    suggests.hidden = list.length === 0;
+    suggests.scrollTop = 0;
+    input.setAttribute("aria-expanded", list.length ? "true" : "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+
+  function fetchSuggests(query) {
+    suggestSeq++;
+    var seq = suggestSeq;
+    if (suggestCtl) suggestCtl.abort();
+    suggestCtl = null;
+
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    if (ctl) suggestCtl = ctl;
+
+    var hl = (navigator.language || "en").split("-")[0];
+    var url = SUGGEST_URL +
+      "?client=chrome&hl=" + encodeURIComponent(hl) +
+      "&q=" + encodeURIComponent(query);
+
+    fetch(url, { credentials: "omit", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (seq !== suggestSeq || input.value.trim() !== query) return;
+        var raw = data && Array.isArray(data[1]) ? data[1] : [];
+        var list = [];
+        for (var i = 0; i < raw.length && list.length < SUGGEST_MAX; i++) {
+          if (typeof raw[i] === "string" && raw[i]) list.push(raw[i]);
+        }
+        if (!list.length) {
+          hideSuggests();
+          return;
+        }
+        renderSuggests(list, query);
+      })
+      .catch(function () {
+        // Offline, blocked, or superseded: the dropdown just stays closed.
+        if (seq === suggestSeq) hideSuggests();
+      });
+  }
+
+  input.addEventListener("input", function () {
+    var q = input.value.trim();
+    if (!q) {
+      hideSuggests();
+      return;
+    }
+    clearTimeout(suggestTimer);
+    suggestTimer = setTimeout(function () { fetchSuggests(q); }, SUGGEST_DEBOUNCE);
+  });
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") {
+      if (!suggestItems.length) return;
+      e.preventDefault();
+      suggestActive = (suggestActive + 1) % suggestItems.length;
+      paintActive();
+    } else if (e.key === "ArrowUp") {
+      if (!suggestItems.length) return;
+      e.preventDefault();
+      suggestActive = suggestActive <= 0 ? suggestItems.length - 1 : suggestActive - 1;
+      paintActive();
+    } else if (e.key === "Tab" && suggestActive >= 0) {
+      e.preventDefault();
+      input.value = suggestItems[suggestActive];
+      hideSuggests();
+    } else if (e.key === "Enter") {
+      if (suggestActive >= 0 && suggestItems[suggestActive]) {
+        input.value = suggestItems[suggestActive];
+      }
+      hideSuggests();
+    }
+  });
+
+  // pointerdown fires before blur, so the click lands before focus leaves the bar.
+  suggests.addEventListener("pointerdown", function (e) {
+    var row = e.target.closest ? e.target.closest(".suggest") : null;
+    if (!row) return;
+    e.preventDefault();
+    var idx = Array.prototype.indexOf.call(suggests.children, row);
+    if (idx < 0 || !suggestItems[idx]) return;
+    input.value = suggestItems[idx];
+    hideSuggests();
+    input.focus();
+    if (form.requestSubmit) form.requestSubmit();
+    else form.submit();
+  });
+
+  document.addEventListener("pointerdown", function (e) {
+    if (suggests.hidden) return;
+    if (searchbox && searchbox.contains(e.target)) return;
+    hideSuggests();
+  }, true);
+
+  input.addEventListener("blur", function () {
+    setTimeout(function () {
+      if (document.activeElement !== input) hideSuggests();
+    }, 0);
+  });
+
   form.addEventListener("submit", function (e) {
+    hideSuggests();
     if (!input.value.trim()) {
       e.preventDefault();
       input.focus();
@@ -982,7 +1153,8 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
-      if (picker.classList.contains("open")) closePicker();
+      if (!suggests.hidden) hideSuggests();
+      else if (picker.classList.contains("open")) closePicker();
       else if (panelOpen) closePanel();
       else if (document.activeElement === input) input.blur();
       return;

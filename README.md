@@ -13,7 +13,7 @@ Lightweight Chrome new-tab replacement: fullscreen video or still background, gl
 
 ## Use
 
-- **Search** — type and press Enter. `/` focuses the bar from anywhere.
+- **Search** — type and press Enter. `/` focuses the bar from anywhere. Suggestions drop under the pill as you type: ↑ ↓ walk the list, Enter searches the highlighted row, Esc or a click outside closes it.
 - **Settings** — move the mouse to the right edge and hold for 2 seconds. A small `<` handle appears. Click it. Moving away hides the handle instantly; the panel stays open until closed.
 - **Theme** — dark or light. Applies to the glass, text and panel.
 - **Search bar Width** — the width of the glass pill.
