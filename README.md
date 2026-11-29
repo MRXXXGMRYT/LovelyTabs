@@ -33,6 +33,42 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 
 ---
 
+## Is it safe?
+
+Fair question for anything you install by hand. The release ZIP was scanned by **VirusTotal**, which runs it past 64 different antivirus engines at once:
+
+![VirusTotal report for MotionTabs-v1.4.0.zip: 0 of 64 security vendors flagged it as malicious](docs/07-virustotal.png)
+
+**0 of 64 engines flagged it as malicious.** You do not have to take a screenshot's word for it — open the report yourself and check the hash:
+
+**[VirusTotal report for `MotionTabs-v1.4.0.zip` →](https://www.virustotal.com/gui/file/13bc1d8db5255eb5155ab75e1b4b1f3e77c884c06a4e2a6f587b4f24af948e1e/detection)**
+
+The file's SHA-256 fingerprint is:
+
+```
+13bc1d8db5255eb5155ab75e1b4b1f3e77c884c06a4e2a6f587b4f24af948e1e
+```
+
+If the file you downloaded has that same fingerprint, it is byte-for-byte the file that was scanned — not a copy, not something someone edited. Check yours like this:
+
+**Windows (PowerShell):**
+
+```
+Get-FileHash .\MotionTabs-v1.4.0.zip -Algorithm SHA256
+```
+
+**macOS or Linux:**
+
+```
+shasum -a 256 MotionTabs-v1.4.0.zip
+```
+
+If the output matches the fingerprint above, the file is clean. If it does not match, do not install it — download the ZIP again from the release page.
+
+> **What the scan cannot tell you.** A clean scan means no known malware signature matched on the day it was checked. It is not a promise about the future, and it says nothing about whether the code does what it claims. For that, the whole extension is plain, readable HTML, CSS and JavaScript in a folder you can open in any text editor — there is nothing compiled, packed or hidden. The Files section below lists every file.
+
+---
+
 ## What it does
 
 | | |
