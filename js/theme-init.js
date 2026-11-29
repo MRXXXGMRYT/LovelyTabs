@@ -1,5 +1,3 @@
-/* Runs before first paint: applies the stored theme without a flash.
-   localStorage is a synchronous mirror of chrome.storage.local. */
 (function () {
   try {
     var saved = JSON.parse(localStorage.getItem("sp") || "{}");
@@ -24,7 +22,5 @@
         : c.c1;
       document.documentElement.style.setProperty("--scene", scene);
     }
-  } catch (e) {
-    /* first run, nothing stored */
-  }
+  } catch (e) {}
 })();

@@ -7,3 +7,7 @@ desktop.ini
 _preview.html
 node_modules/
 *.log
+MotionTabs-*.zip
+
+# device-only notes
+INSTRUCTIONS.md

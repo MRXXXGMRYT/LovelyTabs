@@ -2,47 +2,205 @@
 
 **v1.3.0**
 
-Lightweight Chrome new-tab replacement: fullscreen video or still background, glass search bar, solid or gradient colours, dark / light themes, and your own background media.
+A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, and a settings panel you open by nudging the right edge of the screen.
+
+No build tools. No account. No tracking. You download the folder, point Chrome at it, and it works.
+
+**[Download the latest release →](https://github.com/MRXXXGMRYT/MotionTabs/releases/latest)**
+
+![The MotionTabs new tab page: a full-screen video background with a glass search bar](docs/01-new-tab.jpg)
+
+---
+
+## Read this first
+
+> **Chrome only.**
+> This is a Chrome extension. It was built and tested on **Google Chrome on Windows** and nothing else. It may work on other Chromium browsers such as Edge, Brave or Opera, but that has not been tested and is not supported. It will **not** work on Firefox or Safari — those browsers use a different extension system.
+
+> **Chrome reads the folder live, every time you open a tab.**
+> Do not keep this folder in `Downloads`. Do not put it on a USB stick or in a folder you plan to clean out. If you move, rename or delete the folder after installing, the extension breaks and your new tab goes blank.
+>
+> Put it somewhere permanent and boring first, for example:
+>
+> - `C:\Users\<your-name>\Documents\MotionTabs`
+> - `C:\Users\<your-name>\Projects\MotionTabs`
+> - `D:\Apps\MotionTabs`
+>
+> Then install from that location and leave it there.
+
+> **This is an unpacked extension, not a store install.**
+> Chrome will show a "Developer mode" warning and may offer to turn the extension off each time it starts. That is normal for extensions that are not in the Chrome Web Store. If Chrome asks, choose **Keep**.
+
+---
+
+## What it does
+
+| | |
+|---|---|
+| **Background** | A looping video, a still picture, a solid colour or a gradient — your choice. |
+| **Search bar** | A glass pill that searches Google, with live suggestions as you type. |
+| **Settings** | Slide-out panel: theme, bar width, animation, blur, dim, background, custom media. |
+| **Your own media** | Replace the background image and video with your own files. They stay on your computer. |
+| **Two themes** | Dark and light, both drawn to match the frosted glass. |
+
+Everything saves automatically. Close the tab, open a new one, your settings are still there.
+
+---
 
 ## Install
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. **Load unpacked** → select this `startpage` folder.
-4. Open a new tab.
+You do not need to know how to code. You need about two minutes.
 
-## Use
+### Step 1 — Download and unzip
 
-- **Search** — type and press Enter. `/` focuses the bar from anywhere. Suggestions drop under the pill as you type: ↑ ↓ walk the list, Enter searches the highlighted row, Esc or a click outside closes it.
-- **Settings** — move the mouse to the right edge and hold for 2 seconds. A small `<` handle appears. Click it. Moving away hides the handle instantly; the panel stays open until closed.
-- **Theme** — dark or light. Applies to the glass, text and panel.
-- **Search bar Width** — the width of the glass pill.
-- **Animation** — on: the background clip loops. Off: the video element is dropped, its buffer freed, and the still is shown instead. **Use video / image** appears under this row whenever a flat fill is on screen, and returns to the media background.
-- **Glass blur / Dim** — tune the search-bar frosted blur and the background scrim.
-- **Background** — the last group before Advance settings. White and Black cards for one-click flat fills, each drawn as a scaled browser window, or **Custom color** to open the picker: solid or gradient, hue and saturation square, hex input, presets, screen eyedropper (where Chrome supports it), gradient angle and two stops. Picking a colour drops the video element and frees its buffer.
-- **Advance settings** — click the label to open it.
-  - **Image** — replace the still background. PNG, JPG, WebP, SVG.
-  - **Video** — replace the animated background. MP4, GIF, APNG. GIF and APNG loop in an image layer; only MP4 uses the video decoder.
-  - A replacement takes effect immediately, overwrites the previous custom file, and survives restarts. There is no restore button; delete the extension's site data to fall back to the shipped files.
+Open the **[latest release](https://github.com/MRXXXGMRYT/MotionTabs/releases/latest)** and download **`MotionTabs-v1.3.0.zip`** from the **Assets** list at the bottom of the release notes.
 
-Settings save to `chrome.storage.local` and mirror to `localStorage` so the theme applies before first paint. Custom media files are stored as Blobs in IndexedDB (`motiontabs-media`); only their names and types ride along in settings, so a 5 MB clip never becomes a 7 MB base64 string. `unlimitedStorage` keeps the quota out of the way.
+1. Find the ZIP in your `Downloads` folder.
+2. Right-click it → **Extract All…** → **Extract**.
+3. You now have a folder called **`MotionTabs`**.
+4. Move that folder somewhere permanent before installing — not `Downloads` (see the warning above).
+
+**Prefer git?** Run `git clone https://github.com/MRXXXGMRYT/MotionTabs.git` and use the folder it creates.
+
+Either way, the folder you install from must have `manifest.json` directly inside it — not another folder deeper.
+
+### Step 2 — Open Chrome's extension page
+
+Type this into Chrome's address bar and press Enter:
+
+```
+chrome://extensions
+```
+
+### Step 3 — Turn on Developer mode
+
+Flip the **Developer mode** switch in the top-right corner of that page. Three new buttons appear.
+
+### Step 4 — Load the folder
+
+Click **Load unpacked**. A file picker opens. Select the **MotionTabs** folder itself — the one with `manifest.json` inside it — and click **Select Folder**.
+
+MotionTabs appears in the list, switched on.
+
+### Step 5 — Open a new tab
+
+Press `Ctrl + T`. That is it. The new tab is yours.
+
+> If you see the old Google page instead, make sure MotionTabs is switched **on** in `chrome://extensions`, then open a brand-new tab. Tabs that were already open keep the old page.
+
+---
+
+## Using it
+
+### The settings panel
+
+Move your mouse to the **right edge** of the screen and hold it there for about two seconds. A small `<` handle slides out. Click it.
+
+![The settings panel open on the right side of the screen](docs/02-settings.jpg)
+
+Move the mouse away and the handle disappears on its own. The panel stays open until you close it.
+
+### What each setting does
+
+| Setting | What it does |
+|---|---|
+| **Theme** | Dark or Light. Changes the glass, the text and the panel. |
+| **Search bar Width** | How wide the glass pill is, from 360px to 900px. |
+| **Animation** | On: the video background loops. Off: the video is unloaded and a still picture is shown instead, which saves memory. |
+| **Glass blur** | How frosted the search bar looks. 0px is clear, 40px is heavy frost. |
+| **Dim** | Darkens the background so the search bar stays readable over a bright picture. |
+| **Background** | White, Black, or **Custom color** for any colour or gradient. |
+| **Advance settings** | Replace the background picture and the background video with your own files. |
+
+### Search suggestions
+
+Start typing in the search bar and a list drops down under it.
+
+![Typing "disc" shows a dropdown of suggestions under the search bar](docs/03-suggestions.jpg)
+
+- `↑` and `↓` move through the list.
+- `Enter` searches the highlighted suggestion.
+- `Esc` closes the list.
+- Clicking a suggestion searches for it straight away.
+
+Press `/` anywhere on the page to jump into the search bar without using the mouse.
+
+### Backgrounds and your own files
+
+![The Background group with the white and black preview cards, plus Advance settings](docs/04-background.jpg)
+
+The two cards are one-click backgrounds. Each one shows a miniature browser window so you can see what you are picking.
+
+**Custom color** opens a colour picker: a solid colour or a two-stop gradient, a hue and brightness square, a hex box if you know the code you want, eight presets, a screen eyedropper on Chrome versions that support it, and an angle dial for gradients.
+
+![The custom colour picker with a gradient option](docs/06-colour-picker.jpg)
+
+**Advance settings** lets you swap the shipped picture and video for your own:
+
+- **Image** — PNG, JPG, WebP or SVG.
+- **Video** — MP4, GIF or APNG. GIF and APNG play as images; only MP4 uses the video decoder.
+
+Click **Replace**, pick a file, and it changes immediately. Your file is copied into the extension's own storage, so it keeps working after a restart. Replacing again overwrites the old one; to get the shipped background back, remove the extension's site data in Chrome settings.
+
+### Light theme
+
+![The same new tab in light theme](docs/05-light-theme.jpg)
+
+Both themes are complete — the panel, the picker and the suggestion list all follow the theme you pick.
+
+---
+
+## Privacy
+
+- **No analytics, no accounts, no network calls of its own.** The extension never contacts a server you did not ask it to.
+- **Settings stay on your computer.** They live in Chrome's local storage and in the extension's own database.
+- **Your custom pictures and videos never leave your computer.** They are stored locally, not uploaded.
+- **Search suggestions are sent to Google.** When you type in the search bar, the partial text is sent to `suggestqueries.google.com` to fetch the dropdown, the same way Google's own page does. If you would rather not, do not type in the bar — pressing Enter still searches normally.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| New tab still shows Google | Open `chrome://extensions`, check MotionTabs is on, then open a brand-new tab. |
+| Extension shows an error and won't load | The folder moved or was renamed. Remove it from `chrome://extensions` and load it again from its new location. |
+| New tab is blank or unstyled | The folder is gone. Chrome needs the files where you first loaded them. |
+| Background video is black | Chrome blocked autoplay. Click anywhere on the page once. |
+| No suggestions appear | Check the extension has permission for `suggestqueries.google.com` in `chrome://extensions`, then reload the extension. Suggestions also need an internet connection. |
+| Custom background disappeared | Chrome's site data was cleared. Load the file again through Advance settings. |
+| Settings panel won't open | Hold the mouse at the very right edge of the window for two full seconds, then click the `<` that appears. |
+| After an update, nothing changed | Click the reload arrow on the MotionTabs card in `chrome://extensions`, then open a new tab. |
+
+---
 
 ## Files
 
-| Path | Role |
+| Path | What it is |
 |---|---|
-| `manifest.json` | MV3, `chrome_url_overrides.newtab` |
-| `newtab.html` | Markup |
-| `css/style.css` | Theme tokens, glass, panel |
-| `js/theme-init.js` | Pre-paint theme (blocking, ~0.7 KB) |
-| `js/app.js` | Media swap, custom media store, colours, settings, edge handle |
-| `assets/bg.mp4` | 1920×1080 H.264, 15 s, ~4.7 MB |
-| `assets/bg.webp` | 2560×1440 WebP, ~167 KB |
+| `manifest.json` | Tells Chrome what the extension is and what it may do. |
+| `newtab.html` | The page itself. |
+| `css/style.css` | All the styling: colours, glass, panel, previews. |
+| `js/theme-init.js` | Applies your saved theme before the page draws, so there is no white flash. |
+| `js/app.js` | Everything else: backgrounds, media, colour picker, settings, suggestions. |
+| `assets/` | The shipped background video, picture and icons. |
+| `docs/` | The screenshots in this file. |
 
-Source originals (4K PNG, 22 MB MP4) are in `../startpage-source/` and are not part of the extension.
+The whole thing is plain HTML, CSS and JavaScript. There is no build step and there are no dependencies — what is in the folder is what runs.
 
-## Weight
+---
 
-- Extension folder: ~5.1 MB (video) / ~0.4 MB without it.
-- Still mode never downloads or decodes the video.
-- Video pauses when the tab is hidden.
+## Size and performance
+
+- About **5.1 MB** with the shipped video, about **0.4 MB** without it.
+- In still mode the video is never downloaded or decoded.
+- The video pauses when the tab is in the background, and resumes when you come back.
+- Custom media is stored in IndexedDB, so a large clip does not slow the page down.
+
+---
+
+## Credits
+
+Background art and video are bundled for the demo. Replace them with anything you like through **Advance settings**.
+
+Built for Chrome, tested on Chrome, on Windows.
