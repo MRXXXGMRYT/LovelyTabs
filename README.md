@@ -128,13 +128,23 @@ Press `Ctrl + T`. That is it. The new tab is yours.
 
 ## Using it
 
-### The settings panel
+### The settings panel — the one hidden control
 
-Move your mouse to the **right edge** of the screen and hold it there for about two seconds. A small `<` handle slides out. Click it.
+There is no button, gear or menu anywhere on the page. The only way in is the **right edge of the screen**, and this is what trips people up, so watch it once:
+
+![Animation: the mouse moves to the right edge, a small < handle appears after two seconds, clicking it opens the settings panel, and closing it returns to the new tab](docs/08-handle.gif)
+
+The order matters:
+
+1. **Move the mouse to the very right edge** — the last few pixels of the window, not near the edge.
+2. **Hold it still for about two seconds.** Nothing happens for two full seconds. That is deliberate: it stops the panel from popping open every time your cursor drifts right.
+3. **A small `<` handle slides out.** Click it.
+4. **The panel opens** on the right side and stays open.
+5. **Move the mouse away** and the handle hides itself. The panel does not close — it waits until you click the `✕`.
 
 ![The settings panel open on the right side of the screen](docs/02-settings.jpg)
 
-Move the mouse away and the handle disappears on its own. The panel stays open until you close it.
+Clicking anywhere outside the panel also closes it. To open it again, go back to the right edge and hold for two seconds — same as the first time.
 
 ### What each setting does
 
@@ -205,7 +215,7 @@ Both themes are complete — the panel, the picker and the suggestion list all f
 | Background video is black | Chrome blocked autoplay. Click anywhere on the page once. |
 | No suggestions appear | Check the extension has permission for `suggestqueries.google.com` in `chrome://extensions`, then reload the extension. Suggestions also need an internet connection. |
 | Custom background disappeared | Chrome's site data was cleared. Load the file again through Advance settings. |
-| Settings panel won't open | Hold the mouse at the very right edge of the window for two full seconds, then click the `<` that appears. |
+| Settings panel won't open | The handle needs the mouse at the **last few pixels** of the right edge, held still for **two full seconds**. Moving off the edge restarts the count. Then click the `<` that appears. |
 | After an update, nothing changed | Click the reload arrow on the MotionTabs card in `chrome://extensions`, then open a new tab. |
 
 ---
@@ -220,7 +230,7 @@ Both themes are complete — the panel, the picker and the suggestion list all f
 | `js/theme-init.js` | Applies your saved theme before the page draws, so there is no white flash. |
 | `js/app.js` | Everything else: backgrounds, media, colour picker, settings, suggestions. |
 | `assets/` | The shipped background video, picture and icons. |
-| `docs/` | The screenshots in this file. |
+| `docs/` | The screenshots and the demo animation in this file. |
 
 The whole thing is plain HTML, CSS and JavaScript. There is no build step and there are no dependencies — what is in the folder is what runs.
 
