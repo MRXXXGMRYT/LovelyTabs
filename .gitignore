@@ -7,7 +7,13 @@ desktop.ini
 _preview.html
 node_modules/
 *.log
+LovelyTabs-*.zip
 MotionTabs-*.zip
+
+# build output and signing key
+dist/
+build/
+updates/key.pem
 
 # device-only notes
 INSTRUCTIONS.md

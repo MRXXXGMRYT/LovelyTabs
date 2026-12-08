@@ -4,17 +4,91 @@
   var DEFAULTS = {
     theme: "dark",
     motion: true,
-    blur: 22,
     dim: 18,
-    width: 600,
+    search: {
+      on: true,
+      width: 600,
+      blur: 22,
+      alpha: 52,
+      mode: "solid",
+      c1: "#1a1a1f",
+      c2: "#ff5f9e",
+      angle: 135
+    },
     bg: "media",
     color: { type: "solid", c1: "#ffffff", c2: "#ff5f9e", angle: 135 },
-    media: null
+    media: null,
+    clock: {
+      on: true,
+      size: 44,
+      mode: "solid",
+      c1: "#ffffff",
+      c2: "#ff5f9e",
+      angle: 135,
+      x: 0.5,
+      y: 0.11,
+      seconds: false,
+      h24: true
+    },
+    cat: {
+      on: true,
+      paused: false,
+      skin: "classic",
+      custom: false,
+      size: 32,
+      opacity: 100,
+      tint: 0,
+      follow: true,
+      mood: "sleepy",
+      napTyping: false,
+      toss: true,
+      pet: true,
+      baby: false,
+      treat: true,
+      bubbles: true,
+      speed: 8,
+      distance: 44,
+      spot: "search",
+      zone: { x: 0.12, y: 0.62, w: 0.2, h: 0.2 }
+    },
+    font: { custom: false, name: "" },
+    cursor: { custom: false, name: "", animated: true },
+    keybind: "Ctrl+Shift+L",
+    tutorialSeen: false,
+    auth: null,
+    assets: {}
   };
+
+  var SKIN_IDS = [
+    "classic", "black", "gray", "calico", "tora", "catppuccin", "ghost", "silver",
+    "spirit", "valentine", "maia", "vaporwave", "ginger", "sage", "siamese",
+    "strawberry-milk", "blue-frost", "lavender", "tuxedo", "peach", "honey",
+    "mocha", "mint", "midnight-blue"
+  ];
+  var CLOCK_MODES = ["solid", "gradient", "liquid", "frozen"];
+  var SEARCH_MODES = ["solid", "gradient", "liquid", "frozen"];
+  var SEARCH_LABELS = {
+    solid: "Solid",
+    gradient: "Gradient",
+    liquid: "Liquid",
+    frozen: "Frozen"
+  };
+  var FONT_STACK = "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif";
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function extend(target, source) {
+    if (!source || typeof source !== "object") return target;
+    for (var key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) target[key] = source[key];
+    }
+    return target;
+  }
 
   var root = document.documentElement;
   var stage = document.getElementById("stage");
-  var scrim = document.getElementById("scrim");
   var form = document.getElementById("search");
   var input = document.getElementById("q");
   var searchbox = document.querySelector(".searchbox");
@@ -25,13 +99,10 @@
   var closeBtn = document.getElementById("close");
   var motionBtn = document.getElementById("motion");
   var themes = document.getElementById("themes");
-  var blurInput = document.getElementById("blur");
   var dimInput = document.getElementById("dim");
-  var widthInput = document.getElementById("width");
   var dimRow = document.getElementById("dimRow");
-  var blurVal = document.getElementById("blurVal");
   var dimVal = document.getElementById("dimVal");
-  var widthVal = document.getElementById("widthVal");
+  var center = document.getElementById("center");
 
   var bgcards = document.getElementById("bgcards");
   var customBtn = document.getElementById("custom");
@@ -54,6 +125,7 @@
 
   var picker = document.getElementById("picker");
   var pickerCard = picker.querySelector(".picker-card");
+  var pickerTitle = document.getElementById("pickerTitle");
   var pickerClose = document.getElementById("pickerClose");
   var tabs = picker.querySelector(".tabs");
   var sv = document.getElementById("sv");
@@ -72,15 +144,127 @@
   var cancelBtn = document.getElementById("cancel");
   var applyBtn = document.getElementById("apply");
 
-  var state = Object.assign({}, DEFAULTS);
+  var searchToggle = document.getElementById("searchToggle");
+  var searchSettings = document.getElementById("searchSettings");
+  var searchPanel = document.getElementById("searchPanel");
+  var searchSub = document.getElementById("searchSub");
+  var searchWidth = document.getElementById("searchWidth");
+  var searchWidthVal = document.getElementById("searchWidthVal");
+  var searchBlur = document.getElementById("searchBlur");
+  var searchBlurVal = document.getElementById("searchBlurVal");
+  var searchAlpha = document.getElementById("searchAlpha");
+  var searchAlphaVal = document.getElementById("searchAlphaVal");
+  var searchModes = document.getElementById("searchModes");
+  var searchColor = document.getElementById("searchColor");
+  var searchChip = document.getElementById("searchChip");
+  var searchColorLabel = document.getElementById("searchColorLabel");
+  var searchReset = document.getElementById("searchReset");
+  var clockEl = document.getElementById("clock");
+  var clockTime = document.getElementById("clockTime");
+  var clockSub = document.getElementById("clockSub");
+  var clockToggle = document.getElementById("clockToggle");
+  var clockSettings = document.getElementById("clockSettings");
+  var clockPanel = document.getElementById("clockPanel");
+  var clockOn = document.getElementById("clockOn");
+  var clockSize = document.getElementById("clockSize");
+  var clockSizeVal = document.getElementById("clockSizeVal");
+  var clockModes = document.getElementById("clockModes");
+  var clockColor = document.getElementById("clockColor");
+  var clockChip = document.getElementById("clockChip");
+  var clockColorLabel = document.getElementById("clockColorLabel");
+  var clockSeconds = document.getElementById("clockSeconds");
+  var clock24 = document.getElementById("clock24");
+  var clockPosPanel = document.getElementById("clockPosPanel");
+  var clockReset = document.getElementById("clockReset");
+
+  var catToggle = document.getElementById("catToggle");
+  var catCustom = document.getElementById("catCustom");
+  var catPause = document.getElementById("catPause");
+  var catPauseLabel = document.getElementById("catPauseLabel");
+  var catOptions = document.getElementById("catOptions");
+  var catSkinPanel = document.getElementById("catSkinPanel");
+  var catOptPanel = document.getElementById("catOptPanel");
+  var catSkins = document.getElementById("catSkins");
+  var skinCustomThumb = document.getElementById("skinCustomThumb");
+  var skinCustomName = document.getElementById("skinCustomName");
+  var skinCustomPick = document.getElementById("skinCustomPick");
+  var catSkinReset = document.getElementById("catSkinReset");
+  var catSettings = document.getElementById("catSettings");
+  var catSub = document.getElementById("catSub");
+  var catFollow = document.getElementById("catFollow");
+  var catMood = document.getElementById("catMood");
+  var catMoodHint = document.getElementById("catMoodHint");
+  var catNapTyping = document.getElementById("catNapTyping");
+  var catToss = document.getElementById("catToss");
+  var catPet = document.getElementById("catPet");
+  var catBaby = document.getElementById("catBaby");
+  var catTreat = document.getElementById("catTreat");
+  var catBubbles = document.getElementById("catBubbles");
+  var catSpot = document.getElementById("catSpot");
+  var catAdjust = document.getElementById("catAdjust");
+  var catAdjustHint = document.getElementById("catAdjustHint");
+  var catSize = document.getElementById("catSize");
+  var catSizeVal = document.getElementById("catSizeVal");
+  var catOpacity = document.getElementById("catOpacity");
+  var catOpacityVal = document.getElementById("catOpacityVal");
+  var catTint = document.getElementById("catTint");
+  var catTintVal = document.getElementById("catTintVal");
+  var catSpeed = document.getElementById("catSpeed");
+  var catSpeedVal = document.getElementById("catSpeedVal");
+  var catDistance = document.getElementById("catDistance");
+  var catDistanceVal = document.getElementById("catDistanceVal");
+  var catReset = document.getElementById("catReset");
+  var napZone = document.getElementById("napZone");
+
+  var fontThumb = document.getElementById("fontThumb");
+  var fontName = document.getElementById("fontName");
+  var fontPick = document.getElementById("fontPick");
+  var cursorThumb = document.getElementById("cursorThumb");
+  var cursorName = document.getElementById("cursorName");
+  var cursorPick = document.getElementById("cursorPick");
+  var cursorAnimated = document.getElementById("cursorAnimated");
+  var keybindInput = document.getElementById("keybind");
+  var tutorialShow = document.getElementById("tutorialShow");
+  var resetAll = document.getElementById("resetAll");
+
+  var tutorial = document.getElementById("tutorial");
+  var tutorialKey = document.getElementById("tutorialKey");
+  var tutorialDone = document.getElementById("tutorialDone");
+  var donebar = document.getElementById("donebar");
+  var donebarBtn = document.getElementById("donebarBtn");
+
+  var catSpriteFile = document.getElementById("catSpriteFile");
+  var fontFile = document.getElementById("fontFile");
+  var cursorFile = document.getElementById("cursorFile");
+
+  var state = clone(DEFAULTS);
   var videoEl = null;
   var stillEl = null;
   var panelOpen = false;
+  var openSubId = null;
   var hoverTimer = 0;
   var inZone = false;
   var FADE_MS = 460;
   var EDGE_PX = 46;
   var hasStoredMotion = false;
+  var booted = false;
+  var readyQueue = [];
+  var changeListeners = [];
+  var lastLocalWrite = 0;
+
+  var assets = { cat: null, font: null, cursor: null };
+  var fontFace = null;
+  var cursorEl = null;
+  var cursorTracking = false;
+
+  var posMode = false;
+  var clockDrag = false;
+  var posResume = null;
+
+  var napEdit = false;
+  var napDrag = null;
+
+  var pickerTarget = "bg";
 
   function chromeStore() {
     return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local
@@ -94,35 +278,76 @@
       try {
         var raw = JSON.parse(localStorage.getItem("sp") || "null");
         if (raw) {
-          Object.assign(state, raw);
+          extend(state, raw);
           if (typeof raw.motion === "boolean") hasStoredMotion = true;
         }
-      } catch (e) {  }
+      } catch (e) { }
       return Promise.resolve();
     }
     return store.get(null).then(function (saved) {
       if (!saved) return;
-      Object.assign(state, saved);
+      extend(state, saved);
       if (typeof saved.motion === "boolean") hasStoredMotion = true;
-    }).catch(function () {  });
+    }).catch(function () { });
   }
 
   var saveTimer = 0;
 
-  function saveState() {
-    try { localStorage.setItem("sp", JSON.stringify(state)); } catch (e) {  }
+  function persist() {
+    lastLocalWrite = Date.now();
+    try { localStorage.setItem("sp", JSON.stringify(state)); } catch (e) { }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       var store = chromeStore();
       if (!store) return;
       var p = store.set(state);
-      if (p && p.catch) p.catch(function () {  });
+      if (p && p.catch) p.catch(function () { });
     }, 150);
   }
 
-  var MEDIA_DB = "motiontabs-media";
+  function notify() {
+    for (var i = 0; i < changeListeners.length; i++) {
+      try { changeListeners[i](state); } catch (e) { }
+    }
+  }
+
+  function save() {
+    persist();
+    notify();
+  }
+
+  function flushReady() {
+    var queue = readyQueue;
+    readyQueue = [];
+    for (var i = 0; i < queue.length; i++) {
+      try { queue[i](); } catch (e) { }
+    }
+  }
+
+  var LT = {
+    state: state,
+    assets: assets,
+    save: save,
+    commit: save,
+    ready: function (fn) {
+      if (typeof fn !== "function") return;
+      if (booted) fn();
+      else readyQueue.push(fn);
+    },
+    onChange: function (fn) {
+      if (typeof fn === "function") changeListeners.push(fn);
+    },
+    openSub: function (id) { openSub(id); },
+    closeSub: function () { closeSub(); },
+    closeAll: function () { hideSub(); if (panelOpen) closePanel(); }
+  };
+
+  var MEDIA_DB = "lovelytabs-media";
+  var LEGACY_DB = "motiontabs-media";
   var MEDIA_STORE = "media";
   var MEDIA_KEYS = ["image", "video"];
+  var ASSET_KEYS = ["cat", "font", "cursor"];
+  var ALL_SLOTS = MEDIA_KEYS.concat(ASSET_KEYS);
   var FALLBACK = { image: "assets/bg.webp", video: "assets/bg.mp4" };
   var IMAGE_TYPES = {
     "image/png": "png",
@@ -157,6 +382,11 @@
       case "gif": return "image/gif";
       case "apng": return "image/apng";
       case "mp4": return "video/mp4";
+      case "woff": return "font/woff";
+      case "woff2": return "font/woff2";
+      case "ttf": return "font/ttf";
+      case "otf": return "font/otf";
+      case "cur": return "image/x-icon";
       default: return "";
     }
   }
@@ -214,6 +444,68 @@
     return mediaTx("readwrite", function (store) { return store.put(rec, slot); });
   }
 
+  function deleteSlot(slot) {
+    return mediaTx("readwrite", function (store) { return store.delete(slot); }).catch(function () { });
+  }
+
+  function migrateLegacyMedia() {
+    if (typeof indexedDB === "undefined") return Promise.resolve();
+    return new Promise(function (resolve) {
+      var req;
+      try {
+        req = indexedDB.open(LEGACY_DB);
+      } catch (e) {
+        resolve();
+        return;
+      }
+      var done = false;
+      var finish = function () {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      req.onupgradeneeded = function () {
+        try { req.transaction.abort(); } catch (e) { }
+        finish();
+      };
+      req.onerror = finish;
+      req.onsuccess = function () {
+        if (done) return;
+        var db = req.result;
+        if (!db.objectStoreNames.contains(MEDIA_STORE)) {
+          db.close();
+          finish();
+          return;
+        }
+        var tx = db.transaction(MEDIA_STORE, "readonly");
+        var store = tx.objectStore(MEDIA_STORE);
+        var jobs = MEDIA_KEYS.map(function (slot) {
+          return new Promise(function (res) {
+            var get = store.get(slot);
+            get.onsuccess = function () { res({ slot: slot, rec: get.result }); };
+            get.onerror = function () { res({ slot: slot, rec: null }); };
+          });
+        });
+        Promise.all(jobs).then(function (rows) {
+          db.close();
+          var chain = Promise.resolve();
+          rows.forEach(function (row) {
+            if (!row.rec || !row.rec.blob) return;
+            chain = chain.then(function () {
+              return readMedia(row.slot).then(function (existing) {
+                if (!existing) return writeMedia(row.slot, row.rec);
+              }).catch(function () { });
+            });
+          });
+          chain.then(finish, finish);
+        }).catch(function () {
+          db.close();
+          finish();
+        });
+      };
+    });
+  }
+
   function adoptMedia(slot, rec) {
     if (mediaUrls[slot]) URL.revokeObjectURL(mediaUrls[slot]);
     mediaUrls[slot] = URL.createObjectURL(rec.blob);
@@ -262,7 +554,7 @@
       if (!state.media || typeof state.media !== "object") state.media = {};
       state.media[slot] = { name: rec.name, type: rec.type, size: rec.size };
       mediaGuard = JSON.stringify(state.media);
-      saveState();
+      persist();
       refreshLayers();
       refreshAdv();
       return true;
@@ -270,6 +562,210 @@
       flash(slot, "Could not save that file");
       return false;
     });
+  }
+
+  function assetMeta(rec) {
+    return {
+      name: String(rec.name || "").slice(0, 160),
+      type: String(rec.type || ""),
+      size: typeof rec.size === "number" ? rec.size : 0,
+      at: typeof rec.at === "number" ? rec.at : 0
+    };
+  }
+
+  function cleanMeta(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (typeof raw.name !== "string" || typeof raw.type !== "string") return null;
+    return {
+      name: raw.name.slice(0, 160),
+      type: raw.type,
+      size: typeof raw.size === "number" ? raw.size : 0,
+      at: typeof raw.at === "number" ? raw.at : 0
+    };
+  }
+
+  function loadAssets() {
+    return Promise.all(ASSET_KEYS.map(function (slot) {
+      return readMedia(slot).then(function (rec) {
+        if (rec && rec.blob) {
+          if (assets[slot] && assets[slot].url) URL.revokeObjectURL(assets[slot].url);
+          assets[slot] = {
+            url: URL.createObjectURL(rec.blob),
+            name: rec.name || "",
+            type: rec.type || rec.blob.type || ""
+          };
+          if (!state.assets || typeof state.assets !== "object") state.assets = {};
+          if (!state.assets[slot]) state.assets[slot] = assetMeta(rec);
+        } else {
+          dropAssetMemory(slot);
+        }
+      }).catch(function () { dropAssetMemory(slot); });
+    }));
+  }
+
+  function dropAssetMemory(slot) {
+    if (assets[slot] && assets[slot].url) URL.revokeObjectURL(assets[slot].url);
+    assets[slot] = null;
+    if (state.assets && state.assets[slot]) delete state.assets[slot];
+    if (slot === "cat") state.cat.custom = false;
+    if (slot === "font") {
+      state.font.custom = false;
+      state.font.name = "";
+      releaseFontFace();
+    }
+    if (slot === "cursor") {
+      state.cursor.custom = false;
+      state.cursor.name = "";
+    }
+  }
+
+  function assetTypeFor(slot, file) {
+    var type = (file.type || "").toLowerCase();
+    var ext = extOf(file.name);
+    if (slot === "cat") {
+      if (type === "image/png" || ext === "png") return "image/png";
+      if (type === "image/webp" || ext === "webp") return "image/webp";
+      return null;
+    }
+    if (slot === "font") {
+      if (ext === "woff2" || type === "font/woff2") return "font/woff2";
+      if (ext === "woff" || type === "font/woff") return "font/woff";
+      if (ext === "ttf" || type === "font/ttf" || type === "font/opentype") return "font/ttf";
+      if (ext === "otf") return "font/otf";
+      return null;
+    }
+    if (slot === "cursor") {
+      if (ext === "gif" || type === "image/gif") return "image/gif";
+      if (ext === "png" || type === "image/png") return "image/png";
+      if (ext === "webp" || type === "image/webp") return "image/webp";
+      if (ext === "svg" || type === "image/svg+xml") return "image/svg+xml";
+      if (ext === "cur") return "image/x-icon";
+      return null;
+    }
+    return null;
+  }
+
+  function storeAsset(slot, file) {
+    var type = assetTypeFor(slot, file);
+    var target = slot === "cat" ? skinCustomName : slot === "font" ? fontName : cursorName;
+    if (!type) {
+      assetWarn(target, slot === "cat" ? "PNG or WebP sheet only" : slot === "font" ? "WOFF, WOFF2, TTF, OTF only" : "PNG, GIF, WebP, SVG, CUR only");
+      return Promise.resolve(false);
+    }
+    var rec = {
+      blob: file,
+      name: file.name,
+      type: type,
+      size: file.size,
+      at: Date.now()
+    };
+    return writeMedia(slot, rec).then(function () {
+      if (assets[slot] && assets[slot].url) URL.revokeObjectURL(assets[slot].url);
+      assets[slot] = {
+        url: URL.createObjectURL(rec.blob),
+        name: rec.name,
+        type: type
+      };
+      if (!state.assets || typeof state.assets !== "object") state.assets = {};
+      state.assets[slot] = assetMeta(rec);
+      if (slot === "cat") {
+        state.cat.custom = true;
+      } else if (slot === "font") {
+        state.font.custom = true;
+        state.font.name = rec.name;
+        registerFont();
+      } else {
+        state.cursor.custom = true;
+        state.cursor.name = rec.name;
+        applyCursor();
+      }
+      persist();
+      paintAssetUi();
+      applyCat();
+      return true;
+    }).catch(function () {
+      assetWarn(target, "Could not save that file");
+      return false;
+    });
+  }
+
+  function clearAsset(slot) {
+    dropAssetMemory(slot);
+    applyFont();
+    applyCursor();
+    applyCat();
+    paintAssetUi();
+    persist();
+    return deleteSlot(slot);
+  }
+
+  function assetWarn(el, message) {
+    if (!el) return;
+    el.textContent = message;
+    window.setTimeout(paintAssetUi, 2400);
+  }
+
+  function registerFont() {
+    releaseFontFace();
+    if (!assets.font || !assets.font.url) return;
+    if (typeof FontFace !== "function" || !document.fonts) return;
+    try {
+      var face = new FontFace("Lovely Custom", "url(\"" + assets.font.url + "\")");
+      fontFace = face;
+      document.fonts.add(face);
+      face.load().then(function () { applyFont(); }).catch(function () { });
+    } catch (e) {
+      fontFace = null;
+    }
+  }
+
+  function releaseFontFace() {
+    if (fontFace && document.fonts) {
+      try { document.fonts.delete(fontFace); } catch (e) { }
+    }
+    fontFace = null;
+  }
+
+  function applyFont() {
+    var custom = state.font.custom && assets.font && assets.font.url;
+    root.style.setProperty("--ui-font", custom ? "\"Lovely Custom\", " + FONT_STACK : FONT_STACK);
+  }
+
+  function trackCursor(e) {
+    if (!cursorEl) return;
+    cursorEl.style.left = e.clientX + "px";
+    cursorEl.style.top = e.clientY + "px";
+  }
+
+  function applyCursor() {
+    var body = document.body;
+    body.classList.remove("lt-cursor");
+    body.classList.remove("lt-cursor-anim");
+    root.style.removeProperty("--cursor");
+    if (cursorEl) {
+      cursorEl.remove();
+      cursorEl = null;
+    }
+    var custom = state.cursor.custom && assets.cursor && assets.cursor.url;
+    if (!custom) return;
+    if (state.cursor.animated) {
+      body.classList.add("lt-cursor-anim");
+      var img = document.createElement("img");
+      img.className = "cursor-layer";
+      img.alt = "";
+      img.src = assets.cursor.url;
+      img.style.left = "-100px";
+      img.style.top = "-100px";
+      document.body.appendChild(img);
+      cursorEl = img;
+      if (!cursorTracking) {
+        document.addEventListener("mousemove", trackCursor, { passive: true });
+        cursorTracking = true;
+      }
+    } else {
+      root.style.setProperty("--cursor", "url(\"" + assets.cursor.url + "\") 4 4, auto");
+      body.classList.add("lt-cursor");
+    }
   }
 
   function applyTheme() {
@@ -280,12 +776,6 @@
     }
   }
 
-  function applyBlur() {
-    root.style.setProperty("--glass-blur", state.blur + "px");
-    blurInput.value = state.blur;
-    blurVal.textContent = state.blur + "px";
-  }
-
   function applyDim() {
     var value = state.bg === "color" ? 0 : state.dim / 100;
     root.style.setProperty("--dim", String(value));
@@ -293,10 +783,62 @@
     dimVal.textContent = state.dim + "%";
   }
 
-  function applyWidth() {
-    root.style.setProperty("--search-w", state.width + "px");
-    widthInput.value = state.width;
-    widthVal.textContent = state.width + "px";
+  function hexAlpha(hex, alpha) {
+    var c = hexToRgb(hex);
+    return "rgba(" + c.r + ", " + c.g + ", " + c.b + ", " + alpha + ")";
+  }
+
+  function hexLum(hex) {
+    var c = hexToRgb(hex);
+    function lin(v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  }
+
+  function searchInk(s) {
+    var l1 = hexLum(s.c1);
+    var l2 = hexLum(s.c2);
+    var flat = s.mode === "solid" || s.mode === "frozen";
+    var lum = flat ? l1 : (l1 + l2) / 2;
+    return lum > 0.45 ? "#121216" : "#f7f7fa";
+  }
+
+  function applySearch() {
+    var s = state.search;
+    var alpha = s.alpha / 100;
+    var ink = searchInk(s);
+    if (center) center.hidden = !s.on;
+    root.style.setProperty("--search-w", s.width + "px");
+    form.dataset.mode = s.mode;
+    form.style.setProperty("--s-c1", s.c1);
+    form.style.setProperty("--s-c2", s.c2);
+    form.style.setProperty("--s-angle", s.angle + "deg");
+    form.style.setProperty("--s-blur", s.blur + "px");
+    form.style.setProperty("--s-fill", hexAlpha(s.c1, alpha));
+    form.style.setProperty("--s-fill2", hexAlpha(s.c2, alpha));
+    form.style.setProperty("--s-txt", ink);
+    form.style.setProperty("--s-dim", hexAlpha(ink, 0.62));
+    form.style.setProperty("--s-brd", hexAlpha(ink, 0.16));
+    form.style.setProperty("--s-hi", "rgba(255, 255, 255, 0.10)");
+    form.style.setProperty("--s-shadow", ink === "#121216" ? "none" : "0 1px 2px rgba(0, 0, 0, 0.45)");
+    searchToggle.setAttribute("aria-checked", String(s.on));
+    searchToggle.setAttribute("aria-label", s.on ? "Search bar on" : "Search bar off");
+    searchSub.textContent = SEARCH_LABELS[s.mode] + ", " + s.width + "px";
+    searchWidth.value = s.width;
+    searchWidthVal.textContent = s.width + "px";
+    searchBlur.value = s.blur;
+    searchBlurVal.textContent = s.blur + "px";
+    searchAlpha.value = s.alpha;
+    searchAlphaVal.textContent = s.alpha + "%";
+    searchChip.style.background = "linear-gradient(" + s.angle + "deg, " + s.c1 + ", " + s.c2 + ")";
+    searchColorLabel.textContent = s.mode === "solid" ? "Custom colour" : "Custom colours";
+    var modeBtns = searchModes.querySelectorAll("[data-search-mode]");
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].setAttribute("aria-checked", String(modeBtns[i].dataset.searchMode === s.mode));
+    }
+    if (!s.on) hideSuggests();
   }
 
   function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
@@ -304,6 +846,23 @@
   function numIn(value, lo, hi, fallback) {
     if (typeof value !== "number" || !isFinite(value)) return fallback;
     return clamp(Math.round(value), lo, hi);
+  }
+
+  function fracIn(value, fallback) {
+    if (typeof value !== "number" || !isFinite(value)) return fallback;
+    return clamp(value, 0, 1);
+  }
+
+  function boolOf(value, fallback) {
+    return typeof value === "boolean" ? value : fallback;
+  }
+
+  function moodOf(cat) {
+    if (cat.mood === "sleepy" || cat.mood === "curious" || cat.mood === "playful") return cat.mood;
+    if (cat.sleep !== false) return "sleepy";
+    if (cat.curious !== false) return "curious";
+    if (cat.playful !== false) return "playful";
+    return "sleepy";
   }
 
   function isHex(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v); }
@@ -350,10 +909,29 @@
   function normalizeState() {
     if (state.theme !== "light") state.theme = "dark";
     if (state.bg !== "color") state.bg = "media";
-    if (typeof state.motion !== "boolean") state.motion = DEFAULTS.motion;
-    state.blur = numIn(state.blur, 0, 40, DEFAULTS.blur);
+    state.motion = boolOf(state.motion, DEFAULTS.motion);
     state.dim = numIn(state.dim, 0, 60, DEFAULTS.dim);
-    state.width = numIn(state.width, 360, 900, DEFAULTS.width);
+
+    var rawSearch = state.search && typeof state.search === "object" ? state.search : {};
+    if (typeof state.width === "number" && typeof rawSearch.width !== "number") rawSearch.width = state.width;
+    if (typeof state.blur === "number" && typeof rawSearch.blur !== "number") rawSearch.blur = state.blur;
+    if (typeof state.searchOn === "boolean" && typeof rawSearch.on !== "boolean") rawSearch.on = state.searchOn;
+    delete state.width;
+    delete state.blur;
+    delete state.searchOn;
+    if (rawSearch.mode === "solid-liquid") rawSearch.mode = "liquid";
+    if (rawSearch.mode === "solid-frozen") rawSearch.mode = "frozen";
+    state.search = {
+      on: boolOf(rawSearch.on, true),
+      width: numIn(rawSearch.width, 360, 900, 600),
+      blur: numIn(rawSearch.blur, 0, 40, 22),
+      alpha: numIn(rawSearch.alpha, 0, 100, 52),
+      mode: SEARCH_MODES.indexOf(rawSearch.mode) >= 0 ? rawSearch.mode : "solid",
+      c1: isHex(rawSearch.c1) ? rawSearch.c1.toLowerCase() : "#1a1a1f",
+      c2: isHex(rawSearch.c2) ? rawSearch.c2.toLowerCase() : "#ff5f9e",
+      angle: typeof rawSearch.angle === "number" ? clamp(Math.round(rawSearch.angle), 0, 360) : 135
+    };
+
     var c = state.color;
     if (!c || typeof c !== "object") c = {};
     state.color = {
@@ -376,6 +954,77 @@
       };
     });
     state.media = clean;
+
+    var clock = state.clock && typeof state.clock === "object" ? state.clock : {};
+    state.clock = {
+      on: boolOf(clock.on, true),
+      size: numIn(clock.size, 20, 110, 44),
+      mode: CLOCK_MODES.indexOf(clock.mode) >= 0 ? clock.mode : "solid",
+      c1: isHex(clock.c1) ? clock.c1.toLowerCase() : "#ffffff",
+      c2: isHex(clock.c2) ? clock.c2.toLowerCase() : "#ff5f9e",
+      angle: typeof clock.angle === "number" ? clamp(Math.round(clock.angle), 0, 360) : 135,
+      x: fracIn(clock.x, 0.5),
+      y: fracIn(clock.y, 0.11),
+      seconds: boolOf(clock.seconds, false),
+      h24: boolOf(clock.h24, true)
+    };
+
+    var cat = state.cat && typeof state.cat === "object" ? state.cat : {};
+    var zone = cat.zone && typeof cat.zone === "object" ? cat.zone : {};
+    var zw = clamp(fracIn(zone.w, 0.2), 0.01, 1);
+    var zh = clamp(fracIn(zone.h, 0.2), 0.01, 1);
+    state.cat = {
+      on: boolOf(cat.on, true),
+      paused: boolOf(cat.paused, false),
+      skin: SKIN_IDS.indexOf(cat.skin) >= 0 ? cat.skin : "classic",
+      custom: boolOf(cat.custom, false),
+      size: numIn(cat.size, 20, 72, 32),
+      opacity: numIn(cat.opacity, 20, 100, 100),
+      tint: numIn(cat.tint, 0, 360, 0),
+      follow: boolOf(cat.follow, true),
+      mood: moodOf(cat),
+      napTyping: boolOf(cat.napTyping, false),
+      toss: boolOf(cat.toss, true),
+      pet: boolOf(cat.pet, true),
+      baby: boolOf(cat.baby, false),
+      treat: boolOf(cat.treat, true),
+      bubbles: boolOf(cat.bubbles, true),
+      speed: numIn(cat.speed, 2, 24, 8),
+      distance: numIn(cat.distance, 16, 200, 44),
+      spot: cat.spot === "custom" || cat.spot === "corner" ? "custom" : "search",
+      zone: {
+        x: clamp(fracIn(zone.x, 0.12), 0, 1 - zw),
+        y: clamp(fracIn(zone.y, 0.62), 0, 1 - zh),
+        w: zw,
+        h: zh
+      }
+    };
+
+    var font = state.font && typeof state.font === "object" ? state.font : {};
+    state.font = {
+      custom: boolOf(font.custom, false),
+      name: typeof font.name === "string" ? font.name.slice(0, 120) : ""
+    };
+
+    var cursor = state.cursor && typeof state.cursor === "object" ? state.cursor : {};
+    state.cursor = {
+      custom: boolOf(cursor.custom, false),
+      name: typeof cursor.name === "string" ? cursor.name.slice(0, 120) : "",
+      animated: boolOf(cursor.animated, true)
+    };
+
+    state.keybind = typeof state.keybind === "string" && state.keybind ? state.keybind.slice(0, 40) : DEFAULTS.keybind;
+    state.tutorialSeen = boolOf(state.tutorialSeen, false);
+
+    if (state.auth !== null && (typeof state.auth !== "object" || !state.auth)) state.auth = null;
+
+    var assetsIn = state.assets && typeof state.assets === "object" ? state.assets : {};
+    var cleanAssets = {};
+    ASSET_KEYS.forEach(function (slot) {
+      var meta = cleanMeta(assetsIn[slot]);
+      if (meta) cleanAssets[slot] = meta;
+    });
+    state.assets = cleanAssets;
   }
 
   function sceneCss(c) {
@@ -394,7 +1043,7 @@
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var on = onColor && c.type === "solid" &&
-               c.c1 === (card.dataset.bg === "white" ? "#ffffff" : "#000000");
+        c.c1 === (card.dataset.bg === "white" ? "#ffffff" : "#000000");
       card.setAttribute("aria-pressed", String(on));
     }
     customBtn.classList.toggle("active", onColor && !isWhite && !isBlack);
@@ -474,14 +1123,20 @@
     }
   }
 
-  function openPicker() {
+  function openPicker(target) {
+    pickerTarget = target === "clock" ? "clock" : target === "search" ? "search" : "bg";
+    var source = pickerTarget === "search" ? state.search : pickerTarget === "clock" ? state.clock : state.color;
     draft = {
-      type: state.color.type,
-      c1: state.color.c1,
-      c2: state.color.c2,
-      angle: state.color.angle
+      type: pickerTarget === "bg" ? state.color.type : "gradient",
+      c1: source.c1,
+      c2: source.c2,
+      angle: source.angle
     };
     activeStop = 0;
+    pickerTitle.textContent = pickerTarget === "search"
+      ? "Search bar colour"
+      : pickerTarget === "clock" ? "Clock colour" : "Background";
+    tabs.style.display = pickerTarget === "bg" ? "" : "none";
     pickerCard.dataset.mode = draft.type;
     var tabBtns = tabs.querySelectorAll("[data-tab]");
     for (var i = 0; i < tabBtns.length; i++) {
@@ -507,6 +1162,8 @@
     picker.setAttribute("aria-hidden", "true");
     picker.inert = true;
     panel.inert = !panelOpen;
+    tabs.style.display = "";
+    pickerTarget = "bg";
     if (panelOpen) customBtn.focus();
   }
 
@@ -520,7 +1177,7 @@
       angle: state.color.angle
     };
     applyScene();
-    saveState();
+    save();
   }
 
   function motionIsStill() {
@@ -563,7 +1220,7 @@
     stage.appendChild(v);
     videoEl = v;
     var p = v.play();
-    if (p && p.catch) p.catch(function () {  });
+    if (p && p.catch) p.catch(function () { });
     return v;
   }
 
@@ -659,7 +1316,7 @@
         if (el.getAttribute("src") !== src) el.src = src;
         if (wantVideo && el.paused) {
           var again = el.play();
-          if (again && again.catch) again.catch(function () {  });
+          if (again && again.catch) again.catch(function () { });
         }
         return;
       }
@@ -676,7 +1333,7 @@
       node.preload = "metadata";
       node.src = src;
       var p = node.play();
-      if (p && p.catch) p.catch(function () {  });
+      if (p && p.catch) p.catch(function () { });
     } else {
       node = document.createElement("img");
       node.alt = "";
@@ -686,11 +1343,48 @@
     host.appendChild(node);
   }
 
+  function setThumbBg(el, asset, size) {
+    if (!el) return;
+    if (asset && asset.url) {
+      el.style.backgroundImage = "url(\"" + asset.url + "\")";
+      el.style.backgroundSize = size;
+      el.style.backgroundRepeat = "no-repeat";
+      el.style.backgroundPosition = "center";
+      el.classList.add("filled");
+    } else {
+      el.style.backgroundImage = "";
+      el.classList.remove("filled");
+    }
+  }
+
+  function paintAssetUi() {
+    var hasCat = Boolean(assets.cat);
+    var catLabel = state.cat.custom && hasCat ? (assets.cat.name || "Custom coat") : "Custom coat";
+    if (skinCustomName) skinCustomName.textContent = catLabel;
+    if (skinCustomName) skinCustomName.title = catLabel;
+    setThumbBg(skinCustomThumb, assets.cat, "64px 32px");
+
+    var hasFont = Boolean(assets.font);
+    var fontLive = Boolean(state.font.custom && hasFont);
+    if (fontName) fontName.textContent = fontLive ? (state.font.name || assets.font.name || "Custom font") : "System font";
+    if (fontName) fontName.title = fontName.textContent;
+    if (fontThumb) {
+      fontThumb.style.fontFamily = fontLive ? "\"Lovely Custom\", " + FONT_STACK : "";
+      fontThumb.classList.toggle("live", fontLive);
+    }
+
+    var hasCursor = Boolean(assets.cursor);
+    if (cursorName) cursorName.textContent = state.cursor.custom && hasCursor ? (state.cursor.name || assets.cursor.name || "Custom cursor") : "System cursor";
+    if (cursorName) cursorName.title = cursorName.textContent;
+    setThumbBg(cursorThumb, state.cursor.custom && hasCursor ? assets.cursor : null, "contain");
+  }
+
   function refreshAdv() {
     imageName.textContent = mediaUrls.image ? mediaNames.image : "Default image";
     videoName.textContent = mediaUrls.video ? mediaNames.video : "Default video";
     imageName.title = imageName.textContent;
     videoName.title = videoName.textContent;
+    paintAssetUi();
     if (advBody.hidden) return;
     renderThumb(imageThumb, "image");
     renderThumb(videoThumb, "video");
@@ -759,18 +1453,69 @@
     else openPanel();
   }
 
+  function hideSub() {
+    if (!openSubId) return;
+    var el = document.getElementById(openSubId);
+    if (el) {
+      el.classList.remove("open");
+      el.setAttribute("aria-hidden", "true");
+      el.inert = true;
+    }
+    if (openSubId === "catSkinPanel") document.body.classList.remove("cat-edit");
+    if (openSubId === "catOptPanel") {
+      document.body.classList.remove("nap-edit");
+      napEdit = false;
+    }
+    openSubId = null;
+  }
+
+  function openSub(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (openSubId === id) return;
+    hideSub();
+    if (panelOpen) closePanel();
+    if (picker.classList.contains("open")) closePicker();
+    openSubId = id;
+    el.inert = false;
+    el.classList.add("open");
+    el.setAttribute("aria-hidden", "false");
+    if (id === "catSkinPanel") {
+      document.body.classList.add("cat-edit");
+      buildSkins();
+    }
+    if (id === "searchPanel") applySearch();
+    if (id === "clockPanel") syncClockUi();
+    if (id === "catOptPanel") syncCatUi();
+  }
+
+  function closeSub() {
+    if (!openSubId) return;
+    hideSub();
+    openPanel();
+  }
+
+  function toggleSettings() {
+    if (openSubId) {
+      hideSub();
+      openPanel();
+      return;
+    }
+    togglePanel();
+  }
+
   themes.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-theme-pick]");
     if (!btn) return;
     state.theme = btn.dataset.themePick;
     applyTheme();
-    saveState();
+    save();
   });
 
   motionBtn.addEventListener("click", function () {
     state.bg = "media";
     setMotion(!state.motion);
-    saveState();
+    save();
   });
 
   bgcards.addEventListener("click", function (e) {
@@ -782,23 +1527,35 @@
   useMediaBtn.addEventListener("click", function () {
     state.bg = "media";
     applyScene();
-    saveState();
+    save();
   });
 
-  customBtn.addEventListener("click", openPicker);
+  customBtn.addEventListener("click", function () { openPicker("bg"); });
   pickerClose.addEventListener("click", closePicker);
   cancelBtn.addEventListener("click", closePicker);
 
   applyBtn.addEventListener("click", function () {
-    state.bg = "color";
-    state.color = {
-      type: draft.type,
-      c1: draft.c1,
-      c2: draft.c2,
-      angle: draft.angle
-    };
-    applyScene();
-    saveState();
+    if (pickerTarget === "clock") {
+      state.clock.c1 = draft.c1;
+      state.clock.c2 = draft.c2;
+      state.clock.angle = draft.angle;
+      applyClock();
+    } else if (pickerTarget === "search") {
+      state.search.c1 = draft.c1;
+      state.search.c2 = draft.c2;
+      state.search.angle = draft.angle;
+      applySearch();
+    } else {
+      state.bg = "color";
+      state.color = {
+        type: draft.type,
+        c1: draft.c1,
+        c2: draft.c2,
+        angle: draft.angle
+      };
+      applyScene();
+    }
+    save();
     closePicker();
   });
 
@@ -911,26 +1668,56 @@
         writeActive(res.sRGBHex);
         readStopIntoHsv();
         renderPicker();
-      }).catch(function () {  });
+      }).catch(function () { });
     });
   }
 
-  blurInput.addEventListener("input", function () {
-    state.blur = Number(blurInput.value);
-    applyBlur();
-    saveState();
+  searchToggle.addEventListener("click", function () {
+    state.search.on = !state.search.on;
+    applySearch();
+    save();
+  });
+
+  searchSettings.addEventListener("click", function () { openSub("searchPanel"); });
+
+  searchWidth.addEventListener("input", function () {
+    state.search.width = Number(searchWidth.value);
+    applySearch();
+    persist();
+  });
+
+  searchBlur.addEventListener("input", function () {
+    state.search.blur = Number(searchBlur.value);
+    applySearch();
+    persist();
+  });
+
+  searchAlpha.addEventListener("input", function () {
+    state.search.alpha = Number(searchAlpha.value);
+    applySearch();
+    persist();
+  });
+
+  searchModes.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-search-mode]");
+    if (!btn) return;
+    state.search.mode = SEARCH_MODES.indexOf(btn.dataset.searchMode) >= 0 ? btn.dataset.searchMode : "solid";
+    applySearch();
+    save();
+  });
+
+  searchColor.addEventListener("click", function () { openPicker("search"); });
+
+  searchReset.addEventListener("click", function () {
+    state.search = clone(DEFAULTS.search);
+    applySearch();
+    save();
   });
 
   dimInput.addEventListener("input", function () {
     state.dim = Number(dimInput.value);
     applyDim();
-    saveState();
-  });
-
-  widthInput.addEventListener("input", function () {
-    state.width = Number(widthInput.value);
-    applyWidth();
-    saveState();
+    persist();
   });
 
   advToggle.addEventListener("click", function () {
@@ -945,11 +1732,22 @@
   closeBtn.addEventListener("click", closePanel);
 
   document.addEventListener("pointerdown", function (e) {
+    if (posMode) return;
+    if (e.target.closest && e.target.closest(".subpanel, .donebar, .tutorial, .oneko, .nap-zone, .handle, .picker")) return;
+    if (openSubId) {
+      if (napEdit) return;
+      closeSub();
+      return;
+    }
     if (!panelOpen) return;
-    if (panel.contains(e.target) || handle.contains(e.target)) return;
-    if (picker.contains(e.target)) return;
+    if (panel.contains(e.target)) return;
     closePanel();
   });
+
+  var closerButtons = document.querySelectorAll("[data-close-sub]");
+  for (var ci = 0; ci < closerButtons.length; ci++) {
+    closerButtons[ci].addEventListener("click", function () { closeSub(); });
+  }
 
   document.addEventListener("mousemove", function (e) {
     var inside = e.clientX >= window.innerWidth - EDGE_PX;
@@ -968,6 +1766,680 @@
     clearTimeout(hoverTimer);
     if (!panelOpen) handle.classList.remove("show");
   });
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function clockText() {
+    var now = new Date();
+    var h = now.getHours();
+    var m = now.getMinutes();
+    var s = now.getSeconds();
+    var suffix = "";
+    if (!state.clock.h24) {
+      suffix = h >= 12 ? " PM" : " AM";
+      h = h % 12;
+      if (h === 0) h = 12;
+    }
+    var text = (state.clock.h24 ? pad2(h) : String(h)) + ":" + pad2(m);
+    if (state.clock.seconds) text += ":" + pad2(s);
+    return text + suffix;
+  }
+
+  function clockSubtitle() {
+    var bits = [];
+    bits.push(state.clock.h24 ? "24-hour" : "12-hour");
+    bits.push(state.clock.size + "px");
+    if (state.clock.seconds) bits.push("seconds");
+    return bits.join(", ");
+  }
+
+  function syncClockUi() {
+    clockToggle.setAttribute("aria-checked", String(state.clock.on));
+    clockOn.setAttribute("aria-checked", String(state.clock.on));
+    clockSize.value = state.clock.size;
+    clockSizeVal.textContent = state.clock.size + "px";
+    var modeBtns = clockModes.querySelectorAll("[data-clock-mode]");
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].setAttribute("aria-checked", String(modeBtns[i].dataset.clockMode === state.clock.mode));
+    }
+    clockChip.style.background = "linear-gradient(" + state.clock.angle + "deg, " + state.clock.c1 + ", " + state.clock.c2 + ")";
+    clockColorLabel.textContent = state.clock.mode === "gradient" || state.clock.mode === "liquid" ? "Custom colours" : "Custom colour";
+    clockSeconds.setAttribute("aria-checked", String(state.clock.seconds));
+    clock24.setAttribute("aria-checked", String(state.clock.h24));
+    clockSub.textContent = clockSubtitle();
+  }
+
+  function setClockPosition(fx, fy) {
+    if (!clockEl || clockEl.hidden) return;
+    var rect = clockEl.getBoundingClientRect();
+    var hw = (rect.width / 2 + 10) / window.innerWidth;
+    var hh = (rect.height / 2 + 10) / window.innerHeight;
+    state.clock.x = clamp(fx, hw, 1 - hw);
+    state.clock.y = clamp(fy, hh, 1 - hh);
+    clockEl.style.left = (state.clock.x * 100) + "%";
+    clockEl.style.top = (state.clock.y * 100) + "%";
+  }
+
+  function applyClock() {
+    clockEl.hidden = !state.clock.on && !posMode;
+    root.style.setProperty("--clock-size", state.clock.size + "px");
+    root.style.setProperty("--clock-c1", state.clock.c1);
+    root.style.setProperty("--clock-c2", state.clock.c2);
+    root.style.setProperty("--clock-angle", state.clock.angle + "deg");
+    clockEl.dataset.mode = state.clock.mode;
+    clockTime.textContent = clockText();
+    if (!clockEl.hidden) setClockPosition(state.clock.x, state.clock.y);
+    syncClockUi();
+  }
+
+  function tickClock() {
+    if (clockEl.hidden) return;
+    clockTime.textContent = clockText();
+  }
+
+  function beginClockPos() {
+    if (posMode) return;
+    posMode = true;
+    posResume = {
+      panel: panelOpen,
+      sub: openSubId,
+      hidden: !state.clock.on
+    };
+    if (openSubId) hideSub();
+    if (panelOpen) closePanel();
+    clockEl.hidden = false;
+    clockEl.classList.add("setpos");
+    donebar.hidden = false;
+    applyClock();
+  }
+
+  function endClockPos() {
+    if (!posMode) return;
+    posMode = false;
+    clockDrag = false;
+    clockEl.classList.remove("setpos");
+    donebar.hidden = true;
+    applyClock();
+    persist();
+    var resume = posResume;
+    posResume = null;
+    if (resume && resume.sub) openSub(resume.sub);
+    else if (resume && resume.panel) openPanel();
+  }
+
+  clockEl.addEventListener("pointerdown", function (e) {
+    if (!posMode || e.button !== 0) return;
+    clockDrag = true;
+    if (clockEl.setPointerCapture) clockEl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  clockEl.addEventListener("pointermove", function (e) {
+    if (!clockDrag) return;
+    setClockPosition(e.clientX / window.innerWidth, e.clientY / window.innerHeight);
+  });
+
+  clockEl.addEventListener("pointerup", function (e) {
+    if (!clockDrag) return;
+    clockDrag = false;
+    if (clockEl.hasPointerCapture && clockEl.hasPointerCapture(e.pointerId)) clockEl.releasePointerCapture(e.pointerId);
+  });
+
+  clockEl.addEventListener("pointercancel", function () { clockDrag = false; });
+
+  donebarBtn.addEventListener("click", endClockPos);
+
+  clockToggle.addEventListener("click", function () {
+    state.clock.on = !state.clock.on;
+    applyClock();
+    save();
+  });
+
+  clockSettings.addEventListener("click", function () { openSub("clockPanel"); });
+
+  clockOn.addEventListener("click", function () {
+    state.clock.on = !state.clock.on;
+    applyClock();
+    save();
+  });
+
+  clockSize.addEventListener("input", function () {
+    state.clock.size = Number(clockSize.value);
+    clockSizeVal.textContent = state.clock.size + "px";
+    applyClock();
+    persist();
+  });
+
+  clockModes.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-clock-mode]");
+    if (!btn) return;
+    state.clock.mode = btn.dataset.clockMode;
+    applyClock();
+    save();
+  });
+
+  clockColor.addEventListener("click", function () { openPicker("clock"); });
+
+  clockSeconds.addEventListener("click", function () {
+    state.clock.seconds = !state.clock.seconds;
+    applyClock();
+    save();
+  });
+
+  clock24.addEventListener("click", function () {
+    state.clock.h24 = !state.clock.h24;
+    applyClock();
+    save();
+  });
+
+  clockPosPanel.addEventListener("click", beginClockPos);
+  clockReset.addEventListener("click", function () {
+    state.clock = clone(DEFAULTS.clock);
+    applyClock();
+    save();
+  });
+
+  function buildSkins() {
+    if (!catSkins || catSkins.childElementCount) return;
+    if (!window.Oneko || !window.Oneko.skins) return;
+    var list = window.Oneko.skins;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < list.length; i++) {
+      var skin = list[i];
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "skin";
+      btn.dataset.skin = skin.id;
+      btn.setAttribute("aria-pressed", "false");
+      var mark = document.createElement("i");
+      mark.style.backgroundImage = "url(\"" + skin.src + "\")";
+      mark.style.backgroundSize = "256px 128px";
+      mark.style.backgroundPosition = "-96px -96px";
+      mark.style.backgroundRepeat = "no-repeat";
+      var text = document.createElement("span");
+      text.textContent = skin.name;
+      btn.appendChild(mark);
+      btn.appendChild(text);
+      frag.appendChild(btn);
+    }
+    catSkins.appendChild(frag);
+  }
+
+  function catSkinName() {
+    var list = window.Oneko && window.Oneko.skins ? window.Oneko.skins : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === state.cat.skin) return list[i].name;
+    }
+    return "Classic";
+  }
+
+  function napZoneRect() {
+    var z = state.cat.zone;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    return {
+      left: Math.round(z.x * w),
+      top: Math.round(z.y * h),
+      width: Math.round(z.w * w),
+      height: Math.round(z.h * h)
+    };
+  }
+
+  function paintNapZone() {
+    if (!napZone) return;
+    var r = napZoneRect();
+    napZone.style.left = r.left + "px";
+    napZone.style.top = r.top + "px";
+    napZone.style.width = r.width + "px";
+    napZone.style.height = r.height + "px";
+  }
+
+  function setNapEdit(on) {
+    napEdit = Boolean(on);
+    document.body.classList.toggle("nap-edit", napEdit);
+    if (catAdjust) catAdjust.textContent = napEdit ? "Done adjusting" : "Adjust nap area";
+    paintNapZone();
+    if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
+  }
+
+  function syncCatUi() {
+    catToggle.setAttribute("aria-checked", String(state.cat.on));
+    catPauseLabel.textContent = state.cat.paused ? "Resume" : "Pause";
+    var pauseIcon = catPause.querySelector(".ico-pause");
+    var playIcon = catPause.querySelector(".ico-play");
+    if (pauseIcon) pauseIcon.hidden = state.cat.paused;
+    if (playIcon) playIcon.hidden = !state.cat.paused;
+    catPause.setAttribute("aria-label", state.cat.paused ? "Resume Oneko" : "Pause Oneko");
+    catFollow.setAttribute("aria-checked", String(state.cat.follow));
+    var moods = catMood.querySelectorAll("[data-cat-mood]");
+    for (var m = 0; m < moods.length; m++) {
+      moods[m].setAttribute("aria-checked", String(moods[m].dataset.catMood === state.cat.mood));
+    }
+    if (catMoodHint) {
+      catMoodHint.textContent = state.cat.mood === "curious"
+        ? "Curious wanders toward things when the pointer rests."
+        : state.cat.mood === "playful"
+          ? "Playful darts around in short bursts."
+          : "Sleepy dozes off when you leave the pointer still.";
+    }
+    catNapTyping.setAttribute("aria-checked", String(state.cat.napTyping));
+    catToss.setAttribute("aria-checked", String(state.cat.toss));
+    catPet.setAttribute("aria-checked", String(state.cat.pet));
+    catBaby.setAttribute("aria-checked", String(state.cat.baby));
+    catTreat.setAttribute("aria-checked", String(state.cat.treat));
+    catBubbles.setAttribute("aria-checked", String(state.cat.bubbles));
+    var spots = catSpot.querySelectorAll("[data-cat-spot]");
+    for (var i = 0; i < spots.length; i++) {
+      spots[i].setAttribute("aria-checked", String(spots[i].dataset.catSpot === state.cat.spot));
+    }
+    var custom = state.cat.spot === "custom";
+    catAdjust.disabled = !custom;
+    catAdjustHint.textContent = !custom
+      ? "Custom nap area is off. Adjust is available when Custom is selected."
+      : napEdit
+        ? "Drag the box or its corners. Press Done when it fits."
+        : "Press Adjust, then drag the box or its corners.";
+    if (!custom && napEdit) setNapEdit(false);
+    catSize.value = state.cat.size;
+    catSizeVal.textContent = state.cat.size + "px";
+    catOpacity.value = state.cat.opacity;
+    catOpacityVal.textContent = state.cat.opacity + "%";
+    catTint.value = state.cat.tint;
+    catTintVal.textContent = state.cat.tint + "\u00b0";
+    catSpeed.value = state.cat.speed;
+    catSpeedVal.textContent = String(state.cat.speed);
+    catDistance.value = state.cat.distance;
+    catDistanceVal.textContent = state.cat.distance + "px";
+    catSub.textContent = (state.cat.custom ? "Custom" : catSkinName()) + ", " + state.cat.size + "px";
+    if (catSkins) {
+      var skins = catSkins.querySelectorAll("[data-skin]");
+      for (var j = 0; j < skins.length; j++) {
+        var on = !state.cat.custom && skins[j].dataset.skin === state.cat.skin;
+        skins[j].setAttribute("aria-pressed", String(on));
+      }
+    }
+  }
+
+  function applyCat() {
+    buildSkins();
+    paintNapZone();
+    syncCatUi();
+    if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
+  }
+
+  function setCatFlag(key, value) {
+    state.cat[key] = value;
+    applyCat();
+    save();
+  }
+
+  function setCatNum(key, el, out, unit) {
+    state.cat[key] = Number(el.value);
+    if (out) out.textContent = state.cat[key] + unit;
+    if (key === "size") catSub.textContent = (state.cat.custom ? "Custom" : catSkinName()) + ", " + state.cat.size + "px";
+    applyCat();
+    persist();
+  }
+
+  function zoneFromRect(rect) {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var x = clamp(rect.left / w, 0, 0.95);
+    var y = clamp(rect.top / h, 0, 0.95);
+    var zw = clamp(rect.width / w, 0.01, 1 - x);
+    var zh = clamp(rect.height / h, 0.01, 1 - y);
+    state.cat.zone = { x: x, y: y, w: zw, h: zh };
+  }
+
+  catToggle.addEventListener("click", function () {
+    state.cat.on = !state.cat.on;
+    applyCat();
+    save();
+  });
+
+  catPause.addEventListener("click", function () {
+    state.cat.paused = !state.cat.paused;
+    applyCat();
+    save();
+  });
+
+  catCustom.addEventListener("click", function () {
+    buildSkins();
+    openSub("catSkinPanel");
+  });
+
+  catSettings.addEventListener("click", function () {
+    buildSkins();
+    openSub("catSkinPanel");
+  });
+
+  catOptions.addEventListener("click", function () { openSub("catOptPanel"); });
+
+  catSkins.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-skin]");
+    if (!btn) return;
+    state.cat.skin = btn.dataset.skin;
+    state.cat.custom = false;
+    applyCat();
+    paintAssetUi();
+    save();
+  });
+
+  skinCustomPick.addEventListener("click", function () {
+    catSpriteFile.value = "";
+    catSpriteFile.click();
+  });
+
+  catSpriteFile.addEventListener("change", function () {
+    var file = catSpriteFile.files && catSpriteFile.files[0];
+    if (!file) return;
+    storeAsset("cat", file);
+  });
+
+  catSkinReset.addEventListener("click", function () {
+    state.cat.skin = "classic";
+    state.cat.custom = false;
+    clearAsset("cat");
+    applyCat();
+    paintAssetUi();
+    save();
+  });
+
+  catFollow.addEventListener("click", function () { setCatFlag("follow", !state.cat.follow); });
+  catMood.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-cat-mood]");
+    if (!btn) return;
+    state.cat.mood = btn.dataset.catMood;
+    applyCat();
+    save();
+  });
+  catNapTyping.addEventListener("click", function () { setCatFlag("napTyping", !state.cat.napTyping); });
+  catToss.addEventListener("click", function () { setCatFlag("toss", !state.cat.toss); });
+  catPet.addEventListener("click", function () { setCatFlag("pet", !state.cat.pet); });
+  catBaby.addEventListener("click", function () { setCatFlag("baby", !state.cat.baby); });
+  catTreat.addEventListener("click", function () { setCatFlag("treat", !state.cat.treat); });
+  catBubbles.addEventListener("click", function () { setCatFlag("bubbles", !state.cat.bubbles); });
+
+  catSpot.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-cat-spot]");
+    if (!btn) return;
+    state.cat.spot = btn.dataset.catSpot === "custom" ? "custom" : "search";
+    if (state.cat.spot !== "custom") setNapEdit(false);
+    applyCat();
+    save();
+  });
+
+  catAdjust.addEventListener("click", function () {
+    if (state.cat.spot !== "custom") return;
+    setNapEdit(!napEdit);
+    applyCat();
+    save();
+  });
+
+  catSize.addEventListener("input", function () { setCatNum("size", catSize, catSizeVal, "px"); });
+  catOpacity.addEventListener("input", function () { setCatNum("opacity", catOpacity, catOpacityVal, "%"); });
+  catTint.addEventListener("input", function () { setCatNum("tint", catTint, catTintVal, "\u00b0"); });
+  catSpeed.addEventListener("input", function () { setCatNum("speed", catSpeed, catSpeedVal, ""); });
+  catDistance.addEventListener("input", function () { setCatNum("distance", catDistance, catDistanceVal, "px"); });
+
+  napZone.addEventListener("pointerdown", function (e) {
+    if (!napEdit || state.cat.spot !== "custom" || e.button !== 0) return;
+    var grip = e.target.closest("[data-nap-grip]");
+    napDrag = {
+      grip: grip ? grip.dataset.napGrip : "move",
+      sx: e.clientX,
+      sy: e.clientY,
+      rect: napZoneRect()
+    };
+    if (napZone.setPointerCapture) {
+      try { napZone.setPointerCapture(e.pointerId); } catch (err) { }
+    }
+    e.preventDefault();
+  });
+
+  napZone.addEventListener("pointermove", function (e) {
+    if (!napDrag) return;
+    var dx = e.clientX - napDrag.sx;
+    var dy = e.clientY - napDrag.sy;
+    var g = napDrag.grip;
+    var minW = 20;
+    var minH = 20;
+    var r = {
+      left: napDrag.rect.left,
+      top: napDrag.rect.top,
+      width: napDrag.rect.width,
+      height: napDrag.rect.height
+    };
+    if (g === "move") {
+      r.left += dx;
+      r.top += dy;
+    }
+    if (g === "nw" || g === "sw") {
+      r.left += dx;
+      r.width -= dx;
+    }
+    if (g === "ne" || g === "se") r.width += dx;
+    if (g === "nw" || g === "ne") {
+      r.top += dy;
+      r.height -= dy;
+    }
+    if (g === "sw" || g === "se") r.height += dy;
+    if (r.width < minW) {
+      if (g === "nw" || g === "sw") r.left += r.width - minW;
+      r.width = minW;
+    }
+    if (r.height < minH) {
+      if (g === "nw" || g === "ne") r.top += r.height - minH;
+      r.height = minH;
+    }
+    r.left = clamp(r.left, 0, window.innerWidth - minW);
+    r.top = clamp(r.top, 0, window.innerHeight - minH);
+    r.width = clamp(r.width, minW, window.innerWidth - r.left);
+    r.height = clamp(r.height, minH, window.innerHeight - r.top);
+    zoneFromRect(r);
+    paintNapZone();
+    if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
+    e.preventDefault();
+  });
+
+  function endNapDrag(e) {
+    if (!napDrag) return;
+    napDrag = null;
+    if (napZone.hasPointerCapture && napZone.hasPointerCapture(e.pointerId)) {
+      try { napZone.releasePointerCapture(e.pointerId); } catch (err) { }
+    }
+    persist();
+  }
+
+  napZone.addEventListener("pointerup", endNapDrag);
+  napZone.addEventListener("pointercancel", endNapDrag);
+
+  catReset.addEventListener("click", function () {
+    state.cat = clone(DEFAULTS.cat);
+    setNapEdit(false);
+    applyCat();
+    save();
+  });
+
+  fontPick.addEventListener("click", function () {
+    fontFile.value = "";
+    fontFile.click();
+  });
+
+  cursorPick.addEventListener("click", function () {
+    cursorFile.value = "";
+    cursorFile.click();
+  });
+
+  fontFile.addEventListener("change", function () {
+    var file = fontFile.files && fontFile.files[0];
+    if (!file) return;
+    storeAsset("font", file).then(function (ok) {
+      if (ok) applyFont();
+    });
+  });
+
+  cursorFile.addEventListener("change", function () {
+    var file = cursorFile.files && cursorFile.files[0];
+    if (!file) return;
+    storeAsset("cursor", file);
+  });
+
+  cursorAnimated.addEventListener("change", function () {
+    state.cursor.animated = cursorAnimated.checked;
+    applyCursor();
+    save();
+  });
+
+  function keyFromEvent(e) {
+    var parts = [];
+    if (e.ctrlKey) parts.push("Ctrl");
+    if (e.altKey) parts.push("Alt");
+    if (e.shiftKey) parts.push("Shift");
+    if (e.metaKey) parts.push("Meta");
+    var key = e.key;
+    if (!key || key === "Control" || key === "Alt" || key === "Shift" || key === "Meta") return null;
+    if (key === " ") key = "Space";
+    if (key.length === 1) key = key.toUpperCase();
+    parts.push(key);
+    return parts.join("+");
+  }
+
+  function applyKeybind() {
+    keybindInput.value = state.keybind;
+    tutorialKey.textContent = state.keybind;
+  }
+
+  keybindInput.addEventListener("focus", function () {
+    keybindInput.value = "Press keys...";
+  });
+
+  keybindInput.addEventListener("blur", function () {
+    keybindInput.value = state.keybind;
+  });
+
+  keybindInput.addEventListener("keydown", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      keybindInput.blur();
+      return;
+    }
+    var combo = keyFromEvent(e);
+    if (!combo) return;
+    state.keybind = combo;
+    applyKeybind();
+    save();
+    keybindInput.blur();
+  });
+
+  function openTutorial() {
+    tutorial.classList.add("open");
+    tutorial.setAttribute("aria-hidden", "false");
+    tutorial.inert = false;
+    window.setTimeout(function () { tutorialDone.focus(); }, 60);
+  }
+
+  function closeTutorial() {
+    tutorial.classList.remove("open");
+    tutorial.setAttribute("aria-hidden", "true");
+    tutorial.inert = true;
+    if (!state.tutorialSeen) {
+      state.tutorialSeen = true;
+      persist();
+    }
+  }
+
+  tutorialDone.addEventListener("click", closeTutorial);
+
+  tutorialShow.addEventListener("click", function () {
+    openTutorial();
+  });
+
+  function resetLook() {
+    state.theme = DEFAULTS.theme;
+    state.dim = DEFAULTS.dim;
+    state.search = clone(DEFAULTS.search);
+    state.bg = DEFAULTS.bg;
+    state.color = clone(DEFAULTS.color);
+    state.motion = DEFAULTS.motion;
+    applyAll();
+    save();
+  }
+
+  function resetClock() {
+    state.clock = clone(DEFAULTS.clock);
+    applyClock();
+    save();
+  }
+
+  function resetCat() {
+    state.cat = clone(DEFAULTS.cat);
+    applyCat();
+    save();
+  }
+
+  function resetText() {
+    state.font = clone(DEFAULTS.font);
+    state.cursor = clone(DEFAULTS.cursor);
+    clearAsset("font");
+    clearAsset("cursor");
+    applyFont();
+    applyCursor();
+    paintAssetUi();
+    save();
+  }
+
+  function resetEverything() {
+    if (!window.confirm("Reset every setting and remove custom files? The authenticator is kept.")) return;
+    var auth = state.auth;
+    var tutorialSeen = state.tutorialSeen;
+    state = clone(DEFAULTS);
+    state.auth = auth;
+    state.tutorialSeen = tutorialSeen;
+    LT.state = state;
+    clearAsset("cat");
+    clearAsset("font");
+    clearAsset("cursor");
+    deleteSlot("image");
+    deleteSlot("video");
+    forgetMedia("image");
+    forgetMedia("video");
+    mediaGuard = "";
+    applyAll();
+    save();
+  }
+
+  var resetButtons = document.querySelectorAll("[data-reset]");
+  for (var ri = 0; ri < resetButtons.length; ri++) {
+    resetButtons[ri].addEventListener("click", function (e) {
+      var kind = e.currentTarget.dataset.reset;
+      if (kind === "look") resetLook();
+      else if (kind === "clock") resetClock();
+      else if (kind === "cat") resetCat();
+      else if (kind === "text") resetText();
+    });
+  }
+
+  resetAll.addEventListener("click", resetEverything);
+
+  function applyAll() {
+    applyTheme();
+    applyDim();
+    applySearch();
+    motionBtn.setAttribute("aria-checked", String(state.motion));
+    applyScene();
+    applyClock();
+    applyCat();
+    applyFont();
+    applyCursor();
+    applyKeybind();
+    paintAssetUi();
+    if (cursorAnimated) cursorAnimated.checked = state.cursor.animated;
+    refreshAdv();
+  }
 
   var SUGGEST_URL = "https://suggestqueries.google.com/complete/search";
   var SUGGEST_MAX = 8;
@@ -1069,7 +2541,6 @@
         renderSuggests(list, query);
       })
       .catch(function () {
-
         if (seq === suggestSeq) hideSuggests();
       });
   }
@@ -1142,16 +2613,33 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if (tutorial.classList.contains("open")) {
+        closeTutorial();
+        return;
+      }
       if (!suggests.hidden) hideSuggests();
       else if (picker.classList.contains("open")) closePicker();
+      else if (napEdit) {
+        setNapEdit(false);
+        applyCat();
+        save();
+      }
+      else if (posMode) endClockPos();
+      else if (openSubId) closeSub();
       else if (panelOpen) closePanel();
       else if (document.activeElement === input) input.blur();
       return;
     }
+    var combo = keyFromEvent(e);
+    if (combo && combo === state.keybind) {
+      e.preventDefault();
+      toggleSettings();
+      return;
+    }
     var el = document.activeElement;
     var typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
-                        el.tagName === "SELECT" || el.isContentEditable);
-    if (e.key === "/" && !typing) {
+      el.tagName === "SELECT" || el.isContentEditable);
+    if (e.key === "/" && !typing && state.search.on) {
       e.preventDefault();
       input.focus();
     }
@@ -1163,44 +2651,49 @@
       videoEl.pause();
     } else if (state.motion) {
       var p = videoEl.play();
-      if (p && p.catch) p.catch(function () {  });
+      if (p && p.catch) p.catch(function () { });
     }
   });
 
   document.addEventListener("pointerdown", function retry() {
     if (state.motion && videoEl && videoEl.tagName === "VIDEO" && videoEl.paused) {
       var p = videoEl.play();
-      if (p && p.catch) p.catch(function () {  });
+      if (p && p.catch) p.catch(function () { });
     }
     document.removeEventListener("pointerdown", retry);
   });
 
+  window.addEventListener("resize", function () {
+    if (!clockEl.hidden) setClockPosition(state.clock.x, state.clock.y);
+    paintNapZone();
+    if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
+  });
+
   function watchStorage() {
-    if (typeof chrome === "undefined" || !chrome.storage || !chrome.storage.onChanged) return;
+    var store = chromeStore();
+    if (!store || !chrome.storage.onChanged) return;
     chrome.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
-      var mediaChanged = false;
-      var sceneChanged = false;
-      if (changes.media) {
-        if (JSON.stringify(changes.media.newValue || {}) === mediaGuard) mediaGuard = "";
-        else mediaChanged = true;
+      if (Date.now() - lastLocalWrite < 500) return;
+      var touched = false;
+      for (var key in changes) {
+        if (key === "media" || Object.prototype.hasOwnProperty.call(DEFAULTS, key)) touched = true;
       }
-      Object.keys(changes).forEach(function (key) {
-        if (!(key in state)) return;
-        var next = changes[key].newValue;
-        if (next === undefined) return;
-        state[key] = next;
-        if (key === "bg" || key === "motion" || key === "color" || key === "media") sceneChanged = true;
-      });
-      normalizeState();
-      applyTheme();
-      applyBlur();
-      applyDim();
-      applyWidth();
-      motionBtn.setAttribute("aria-checked", String(state.motion));
-      if (mediaChanged) reloadMedia();
-      else if (sceneChanged) applyScene();
-      refreshAdv();
+      if (!touched) return;
+      var mediaChanged = false;
+      if (changes.media) {
+        var next = JSON.stringify(changes.media.newValue || {});
+        if (next !== JSON.stringify(state.media || {})) mediaChanged = true;
+      }
+      loadState().then(function () {
+        normalizeState();
+        applyAll();
+        if (mediaChanged) reloadMedia();
+        return loadAssets();
+      }).then(function () {
+        registerFont();
+        applyAll();
+      }).catch(function () { });
     });
   }
 
@@ -1213,20 +2706,40 @@
     }
   }
 
+  window.LT = LT;
+
   buildPreviews();
 
-  loadState().then(loadMedia).then(function () {
+  loadState().then(function () {
+    normalizeState();
+    return loadMedia();
+  }).then(function () {
+    return migrateLegacyMedia();
+  }).then(function () {
+    return loadMedia();
+  }).then(function () {
+    return loadAssets();
+  }).then(function () {
     if (!hasStoredMotion && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.motion = false;
     }
     normalizeState();
-    applyTheme();
-    applyBlur();
-    applyDim();
-    applyWidth();
-    motionBtn.setAttribute("aria-checked", String(state.motion));
-    applyScene();
-    refreshAdv();
+    registerFont();
+    applyAll();
+    window.setInterval(tickClock, 1000);
+    root.classList.add("lt-ready");
+    booted = true;
+    flushReady();
+    notify();
+    if (!state.tutorialSeen) openTutorial();
+    watchStorage();
+  }).catch(function () {
+    normalizeState();
+    applyAll();
+    root.classList.add("lt-ready");
+    booted = true;
+    flushReady();
+    notify();
     watchStorage();
   });
 })();

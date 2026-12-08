@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "MotionTabs",
-  "version": "1.4.0",
-  "description": "A lightweight animated new tab: glass search bar, video or still background, custom colours and gradients, dark / light themes.",
+  "name": "LovelyTabs",
+  "version": "1.5.0",
+  "description": "Glass search, video or still background, clock, authenticator, custom fonts and cursors, plus a cat that lives on the page.",
+  "update_url": "https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest/download/update.xml",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },

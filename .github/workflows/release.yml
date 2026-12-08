@@ -1,0 +1,74 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check tag matches manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(node -p "require('./manifest.json').version")"
+          if [ "$tag" != "$ver" ]; then
+            echo "tag $tag does not match manifest version $ver" >&2
+            exit 1
+          fi
+
+      - name: Write signing key
+        run: printf '%s' "${{ secrets.CRX_PRIVATE_KEY }}" > updates/key.pem
+
+      - name: Pack CRX
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node scripts/pack.js
+
+      - name: Verify update feed
+        run: |
+          test -s dist/lovelytabs.crx
+          test -s dist/update.xml
+          grep -q "lovelytabs.crx" dist/update.xml
+          grep -q "version='$(node -p "require('./manifest.json').version")'" dist/update.xml
+
+      - name: Package zip
+        run: |
+          ver="$(node -p "require('./manifest.json').version")"
+          mkdir -p build/LovelyTabs
+          rsync -a --exclude .git --exclude .github --exclude scripts --exclude dist --exclude build --exclude updates --exclude docs --exclude node_modules ./ build/LovelyTabs/
+          cd build && zip -qr "../dist/LovelyTabs-v${ver}.zip" LovelyTabs
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          ver="$(node -p "require('./manifest.json').version")"
+          files="dist/lovelytabs.crx dist/update.xml dist/LovelyTabs-v${ver}.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" $files --clobber
+          else
+            gh release create "$tag" $files \
+              --title "LovelyTabs ${tag#v}" --generate-notes
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lovelytabs-crx
+          path: |
+            dist/lovelytabs.crx
+            dist/update.xml
+            dist/LovelyTabs-v*.zip

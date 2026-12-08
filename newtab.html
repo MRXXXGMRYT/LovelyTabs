@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New Tab</title>
+<title>New tab</title>
+<link rel="icon" href="assets/icon32.png">
 <script src="js/theme-init.js"></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,9 +13,13 @@
 <div class="stage" id="stage" aria-hidden="true"></div>
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-<main class="center">
+<div class="clock" id="clock" data-mode="solid">
+  <span id="clockTime">00:00</span>
+</div>
+
+<main class="center" id="center">
   <div class="searchbox">
-    <form class="search" id="search" role="search" action="https://www.google.com/search" method="get" autocomplete="off">
+    <form class="search" id="search" role="search" action="https://www.google.com/search" method="get" autocomplete="off" data-mode="solid">
       <svg class="g" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
         <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -33,6 +38,18 @@
   </div>
 </main>
 
+<div class="oneko" id="cat" aria-hidden="true"></div>
+<div class="cat-bubble" id="catBubble" aria-hidden="true"></div>
+<div class="oneko baby" id="babyCat" aria-hidden="true"></div>
+<div class="cat-bubble baby" id="babyBubble" aria-hidden="true"></div>
+<div class="nap-zone" id="napZone" aria-hidden="true">
+  <span class="nap-label">Nap area</span>
+  <span class="nap-grip" data-nap-grip="nw"></span>
+  <span class="nap-grip" data-nap-grip="ne"></span>
+  <span class="nap-grip" data-nap-grip="sw"></span>
+  <span class="nap-grip" data-nap-grip="se"></span>
+</div>
+
 <div class="edge" id="edge">
   <button class="handle" id="handle" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="panel">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -44,11 +61,20 @@
 <aside class="panel" id="panel" aria-hidden="true" aria-label="Settings" inert>
   <header class="panel-head">
     <span>Settings</span>
-    <button class="close" id="close" type="button" aria-label="Close settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <div class="head-actions">
+      <button class="icon-btn" id="authOpen" type="button" aria-label="Open authenticator" title="Authenticator">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 9.807V6a1 1 0 0 0-1-1c-2 0-4.49-1.19-6.24-2.72a1.17 1.17 0 0 0-1.52 0C9.5 3.8 7 5 5 5a1 1 0 0 0-1 1v7c0 3.88 2.107 6.254 5 7.796"/>
+          <path d="M19 17v-2a2 2 0 0 0-4 0v2"/>
+          <rect x="13" y="17" width="8" height="5" rx="1"/>
+        </svg>
+      </button>
+      <button class="close" id="close" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <section class="row col">
@@ -63,9 +89,20 @@
     </div>
   </section>
 
-  <section class="row col">
-    <span class="label">Search bar Width <b id="widthVal">600px</b></span>
-    <input class="range" id="width" type="range" min="360" max="900" step="10" value="600" aria-label="Search bar width">
+  <section class="feature">
+    <div class="row">
+      <span class="label">Search bar<small id="searchSub">Solid, 600px</small></span>
+      <div class="mini-actions">
+        <button class="icon-btn" id="searchSettings" type="button" aria-label="Search bar settings" title="Search bar settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>
+          </svg>
+        </button>
+        <button class="switch" id="searchToggle" type="button" role="switch" aria-checked="true" aria-label="Search bar">
+          <span class="knob"></span>
+        </button>
+      </div>
+    </div>
   </section>
 
   <section class="row col">
@@ -84,11 +121,6 @@
     </button>
   </section>
 
-  <section class="row col">
-    <span class="label">Glass blur <b id="blurVal">22px</b></span>
-    <input class="range" id="blur" type="range" min="0" max="40" step="1" value="22" aria-label="Glass blur">
-  </section>
-
   <section class="row col" id="dimRow">
     <span class="label">Dim <b id="dimVal">18%</b></span>
     <input class="range" id="dim" type="range" min="0" max="60" step="1" value="18" aria-label="Background dim">
@@ -104,6 +136,62 @@
       <i class="chip" id="customChip"></i>
       <span id="customLabel">Custom color</span>
     </button>
+  </section>
+
+  <section class="feature">
+    <div class="row">
+      <span class="label">Clock<small id="clockSub">12-hour, 44px</small></span>
+      <div class="mini-actions">
+        <button class="icon-btn" id="clockSettings" type="button" aria-label="Clock settings" title="Clock settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>
+          </svg>
+        </button>
+        <button class="switch" id="clockToggle" type="button" role="switch" aria-checked="true" aria-label="Clock">
+          <span class="knob"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="row">
+      <span class="label">Oneko<small id="catSub">Classic, 32px</small></span>
+      <div class="mini-actions">
+        <button class="icon-btn" id="catSettings" type="button" aria-label="Oneko settings" title="Oneko settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>
+          </svg>
+        </button>
+        <button class="switch" id="catToggle" type="button" role="switch" aria-checked="true" aria-label="Oneko">
+          <span class="knob"></span>
+        </button>
+      </div>
+    </div>
+    <div class="trio">
+      <button class="tool" id="catCustom" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5"/><path d="M8 14v.5"/><path d="M16 14v.5"/><path d="M11.25 16.25h1.5L12 17z"/>
+        </svg>
+        Coat
+      </button>
+      <button class="tool" id="catPause" type="button">
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor" stroke="none"/>
+          <rect x="6" y="4" width="4.5" height="16" rx="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
+          <path d="M7 4.5c0-.9 1-1.5 1.8-1L19 11.1c.8.5.8 1.6 0 2.1L8.8 20.5c-.8.5-1.8-.1-1.8-1z" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="catPauseLabel">Pause</span>
+      </button>
+      <button class="tool" id="catOptions" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>
+        </svg>
+        Options
+      </button>
+    </div>
   </section>
 
   <section class="adv">
@@ -132,11 +220,487 @@
         </span>
         <button class="adv-btn" id="videoPick" type="button">Replace</button>
       </div>
+
+      <div class="adv-row">
+        <span class="adv-thumb" id="fontThumb" aria-hidden="true">Aa</span>
+        <span class="adv-meta">
+          <span class="adv-name" id="fontName">System font</span>
+          <span class="adv-hint">WOFF, WOFF2, TTF, OTF</span>
+        </span>
+        <button class="adv-btn" id="fontPick" type="button">Replace</button>
+      </div>
+
+      <div class="adv-row">
+        <span class="adv-thumb cursor-thumb" id="cursorThumb" aria-hidden="true"></span>
+        <span class="adv-meta">
+          <span class="adv-name" id="cursorName">System cursor</span>
+          <span class="adv-hint">PNG, GIF, WebP, CUR</span>
+        </span>
+        <button class="adv-btn" id="cursorPick" type="button">Replace</button>
+      </div>
+
+      <label class="adv-check">
+        <input type="checkbox" id="cursorAnimated" checked>
+        <span>Animate custom cursor</span>
+      </label>
+
+      <div class="adv-row">
+        <span class="adv-meta">
+          <span class="adv-name">Settings keybind</span>
+          <span class="adv-hint">Click and press a combination</span>
+        </span>
+        <input class="keycap" id="keybind" type="text" readonly value="Ctrl+Shift+L" aria-label="Settings keybind">
+      </div>
+
+      <div class="adv-actions">
+        <button class="adv-btn wide" id="tutorialShow" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          Show the settings tutorial again
+        </button>
+      </div>
+
+      <div class="resets">
+        <span class="reset-title">Reset</span>
+        <div class="reset-grid">
+          <button class="adv-btn" data-reset="look" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Look
+          </button>
+          <button class="adv-btn" data-reset="clock" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Clock
+          </button>
+          <button class="adv-btn" data-reset="cat" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Oneko
+          </button>
+          <button class="adv-btn" data-reset="text" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Text
+          </button>
+        </div>
+        <button class="adv-btn danger wide" id="resetAll" type="button">Reset everything</button>
+      </div>
     </div>
   </section>
 </aside>
 
+<aside class="subpanel" id="clockPanel" aria-hidden="true" aria-label="Clock settings" inert>
+  <header class="panel-head">
+    <button class="back" type="button" data-close-sub="clockPanel" aria-label="Back to settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span>Clock</span>
+    <button class="close" type="button" data-close-sub="clockPanel" aria-label="Close clock settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </header>
+
+  <section class="row">
+    <span class="label">Show clock</span>
+    <button class="switch" id="clockOn" type="button" role="switch" aria-checked="true" aria-label="Show clock">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row col">
+    <span class="label">Size <b id="clockSizeVal">44px</b></span>
+    <input class="range" id="clockSize" type="range" min="20" max="110" step="2" value="44" aria-label="Clock size">
+  </section>
+
+  <section class="row col">
+    <span class="label">Style</span>
+    <div class="seg" id="clockModes" role="radiogroup" aria-label="Clock style">
+      <button type="button" role="radio" data-clock-mode="solid" aria-checked="true">Solid</button>
+      <button type="button" role="radio" data-clock-mode="gradient" aria-checked="false">Gradient</button>
+      <button type="button" role="radio" data-clock-mode="liquid" aria-checked="false">Liquid</button>
+      <button type="button" role="radio" data-clock-mode="frozen" aria-checked="false">Frozen</button>
+    </div>
+  </section>
+
+  <section class="row col">
+    <span class="label">Colour</span>
+    <button class="custom" id="clockColor" type="button">
+      <i class="chip" id="clockChip"></i>
+      <span id="clockColorLabel">Custom colour</span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">Seconds</span>
+    <button class="switch" id="clockSeconds" type="button" role="switch" aria-checked="false" aria-label="Show seconds">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">24-hour time</span>
+    <button class="switch" id="clock24" type="button" role="switch" aria-checked="true" aria-label="24-hour time">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <button class="adv-btn wide" id="clockPosPanel" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>
+    Set position
+  </button>
+
+  <button class="adv-btn wide" id="clockReset" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    Reset clock
+  </button>
+</aside>
+
+<aside class="subpanel" id="searchPanel" aria-hidden="true" aria-label="Search bar settings" inert>
+  <header class="panel-head">
+    <button class="back" type="button" data-close-sub="searchPanel" aria-label="Back to settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span>Search bar</span>
+    <button class="close" type="button" data-close-sub="searchPanel" aria-label="Close search bar settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </header>
+
+  <section class="row col">
+    <span class="label">Width <b id="searchWidthVal">600px</b></span>
+    <input class="range" id="searchWidth" type="range" min="360" max="900" step="10" value="600" aria-label="Search bar width">
+  </section>
+
+  <section class="row col">
+    <span class="label">Glass blur <b id="searchBlurVal">22px</b></span>
+    <input class="range" id="searchBlur" type="range" min="0" max="40" step="1" value="22" aria-label="Search bar glass blur">
+  </section>
+
+  <section class="row col">
+    <span class="label">Opacity <b id="searchAlphaVal">52%</b></span>
+    <input class="range" id="searchAlpha" type="range" min="0" max="100" step="1" value="52" aria-label="Search bar opacity">
+  </section>
+
+  <section class="row col">
+    <span class="label">Style</span>
+    <div class="seg" id="searchModes" role="radiogroup" aria-label="Search bar style">
+      <button type="button" role="radio" data-search-mode="solid" aria-checked="true">Solid</button>
+      <button type="button" role="radio" data-search-mode="gradient" aria-checked="false">Gradient</button>
+      <button type="button" role="radio" data-search-mode="liquid" aria-checked="false">Liquid</button>
+      <button type="button" role="radio" data-search-mode="frozen" aria-checked="false">Frozen</button>
+    </div>
+  </section>
+
+  <section class="row col">
+    <span class="label">Colour</span>
+    <button class="custom" id="searchColor" type="button">
+      <i class="chip" id="searchChip"></i>
+      <span id="searchColorLabel">Custom colour</span>
+    </button>
+  </section>
+
+  <button class="adv-btn wide" id="searchReset" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    Reset search bar
+  </button>
+</aside>
+
+<aside class="subpanel" id="catSkinPanel" aria-hidden="true" aria-label="Oneko coat" inert>
+  <header class="panel-head">
+    <button class="back" type="button" data-close-sub="catSkinPanel" aria-label="Back to settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span>Oneko &middot; Coat</span>
+    <button class="close" type="button" data-close-sub="catSkinPanel" aria-label="Close Oneko coat">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </header>
+  <p class="sub-hint">Pick a coat, or bring a 256 &times; 128 sheet with 8 columns and 4 rows.</p>
+  <div class="skins" id="catSkins"></div>
+  <div class="adv-row">
+    <span class="adv-thumb" id="skinCustomThumb" aria-hidden="true"></span>
+    <span class="adv-meta">
+      <span class="adv-name" id="skinCustomName">Custom sprite</span>
+      <span class="adv-hint">256 x 128 PNG sheet</span>
+    </span>
+    <button class="adv-btn" id="skinCustomPick" type="button">Replace</button>
+  </div>
+
+  <section class="row col">
+    <span class="label">Size <b id="catSizeVal">32px</b></span>
+    <input class="range" id="catSize" type="range" min="20" max="72" step="2" value="32" aria-label="Oneko size">
+  </section>
+
+  <section class="row col">
+    <span class="label">Opacity <b id="catOpacityVal">100%</b></span>
+    <input class="range" id="catOpacity" type="range" min="20" max="100" step="5" value="100" aria-label="Oneko opacity">
+  </section>
+
+  <section class="row col">
+    <span class="label">Tint <b id="catTintVal">0&deg;</b></span>
+    <input class="range" id="catTint" type="range" min="0" max="360" step="5" value="0" aria-label="Oneko tint">
+  </section>
+
+  <button class="adv-btn wide" id="catSkinReset" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    Reset coat
+  </button>
+</aside>
+
+<aside class="subpanel" id="catOptPanel" aria-hidden="true" aria-label="Oneko options" inert>
+  <header class="panel-head">
+    <button class="back" type="button" data-close-sub="catOptPanel" aria-label="Back to settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span>Oneko &middot; Options</span>
+    <button class="close" type="button" data-close-sub="catOptPanel" aria-label="Close Oneko options">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </header>
+
+  <section class="row">
+    <span class="label">Follow the cursor</span>
+    <button class="switch" id="catFollow" type="button" role="switch" aria-checked="true" aria-label="Follow the cursor">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row col">
+    <span class="label">Behaviour</span>
+    <div class="seg" id="catMood" role="radiogroup" aria-label="Oneko behaviour">
+      <button type="button" role="radio" data-cat-mood="sleepy" aria-checked="true">Sleepy</button>
+      <button type="button" role="radio" data-cat-mood="curious" aria-checked="false">Curious</button>
+      <button type="button" role="radio" data-cat-mood="playful" aria-checked="false">Playful</button>
+    </div>
+    <p class="sub-hint" id="catMoodHint">Sleepy dozes off when you leave the pointer still.</p>
+  </section>
+
+  <section class="row">
+    <span class="label">Nap while typing<small>Curls up in a text field</small></span>
+    <button class="switch" id="catNapTyping" type="button" role="switch" aria-checked="false" aria-label="Nap while typing">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row col">
+    <span class="label">Nap spot</span>
+    <div class="seg" id="catSpot" role="radiogroup" aria-label="Nap spot">
+      <button type="button" role="radio" data-cat-spot="search" aria-checked="true">Search bar top</button>
+      <button type="button" role="radio" data-cat-spot="custom" aria-checked="false">Custom</button>
+    </div>
+    <button class="adv-btn wide" id="catAdjust" type="button">Adjust nap area</button>
+    <p class="sub-hint" id="catAdjustHint">Custom nap area is off. Adjust is available when Custom is selected.</p>
+  </section>
+
+  <section class="row">
+    <span class="label">Pick up and toss<small>Drag it, throw it, it bounces</small></span>
+    <button class="switch" id="catToss" type="button" role="switch" aria-checked="true" aria-label="Pick up and toss">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">Petting<small>Click the cat to pat it</small></span>
+    <button class="switch" id="catPet" type="button" role="switch" aria-checked="true" aria-label="Petting">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">Baby<small>A kitten that follows, mimics and plays</small></span>
+    <button class="switch" id="catBaby" type="button" role="switch" aria-checked="false" aria-label="Baby">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">Treats<small>Double tap to drop one &mdash; parks the cat for 30s</small></span>
+    <button class="switch" id="catTreat" type="button" role="switch" aria-checked="true" aria-label="Treats">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row">
+    <span class="label">Thoughts<small>Little speech bubbles</small></span>
+    <button class="switch" id="catBubbles" type="button" role="switch" aria-checked="true" aria-label="Thoughts">
+      <span class="knob"></span>
+    </button>
+  </section>
+
+  <section class="row col">
+    <span class="label">Speed <b id="catSpeedVal">8</b></span>
+    <input class="range" id="catSpeed" type="range" min="2" max="24" step="1" value="8" aria-label="Oneko speed">
+  </section>
+
+  <section class="row col">
+    <span class="label">Follow distance <b id="catDistanceVal">44px</b></span>
+    <input class="range" id="catDistance" type="range" min="16" max="200" step="4" value="44" aria-label="Oneko follow distance">
+  </section>
+
+  <button class="adv-btn wide" id="catReset" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    Reset Oneko
+  </button>
+</aside>
+
+<aside class="subpanel auth-panel" id="authPanel" aria-hidden="true" aria-label="Authenticator" inert>
+  <header class="panel-head">
+    <button class="back" type="button" data-close-sub="authPanel" aria-label="Back to settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span>Authenticator</span>
+    <div class="head-actions">
+      <button class="icon-btn" id="authLockBtn" type="button" aria-label="Lock authenticator" title="Lock" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
+      </button>
+      <button class="icon-btn" id="authSecurityBtn" type="button" aria-label="Authenticator security" title="Security">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>
+      </button>
+      <button class="close" type="button" data-close-sub="authPanel" aria-label="Close authenticator">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="auth-lock" id="authLock" hidden>
+    <span class="auth-lock-ico">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 9.807V6a1 1 0 0 0-1-1c-2 0-4.49-1.19-6.24-2.72a1.17 1.17 0 0 0-1.52 0C9.5 3.8 7 5 5 5a1 1 0 0 0-1 1v7c0 3.88 2.107 6.254 5 7.796"/><path d="M19 17v-2a2 2 0 0 0-4 0v2"/><rect x="13" y="17" width="8" height="5" rx="1"/></svg>
+    </span>
+    <p class="auth-lock-title">Locked</p>
+    <p class="auth-lock-sub">Enter your password to see your codes.</p>
+    <input class="field-input" id="authPass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Authenticator password">
+    <button class="btn primary wide" id="authUnlock" type="button">Unlock</button>
+    <p class="auth-err" id="authLockErr"></p>
+  </div>
+
+  <div class="auth-main" id="authMain">
+    <div class="auth-toolbar">
+      <button class="tool" id="authAdd" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        Add
+      </button>
+      <button class="tool" id="authImport" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        Import
+      </button>
+      <button class="tool" id="authExport" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        Export
+      </button>
+      <button class="tool" id="authScan" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        Scan
+      </button>
+    </div>
+
+    <div class="auth-empty" id="authEmpty">
+      <span class="auth-empty-ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 9.807V6a1 1 0 0 0-1-1c-2 0-4.49-1.19-6.24-2.72a1.17 1.17 0 0 0-1.52 0C9.5 3.8 7 5 5 5a1 1 0 0 0-1 1v7c0 3.88 2.107 6.254 5 7.796"/><path d="M19 17v-2a2 2 0 0 0-4 0v2"/><rect x="13" y="17" width="8" height="5" rx="1"/></svg>
+      </span>
+      <p>No accounts yet.</p>
+      <span>Add a key or scan a QR screenshot.</span>
+    </div>
+
+    <div class="auth-list" id="authList"></div>
+    <p class="auth-err" id="authListErr"></p>
+
+    <section class="auth-view" id="authForm" hidden>
+      <p class="auth-view-title" id="authFormTitle">Add account</p>
+      <label class="field">
+        <span>Name <small>optional</small></span>
+        <input class="field-input" id="authName" type="text" maxlength="80" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Account</span>
+        <input class="field-input" id="authAccount" type="text" maxlength="120" autocomplete="off" placeholder="you@example.com">
+      </label>
+      <label class="field">
+        <span>Key</span>
+        <input class="field-input" id="authKey" type="text" maxlength="160" autocomplete="off" spellcheck="false" placeholder="JBSWY3DPEHPK3PXP">
+      </label>
+      <div class="field">
+        <span>Type</span>
+        <div class="seg" id="authType" role="radiogroup" aria-label="Code type">
+          <button type="button" role="radio" data-auth-type="totp" aria-checked="true">Time based</button>
+          <button type="button" role="radio" data-auth-type="hotp" aria-checked="false">Counter based</button>
+        </div>
+      </div>
+      <label class="field" id="authPeriodField">
+        <span>Period</span>
+        <select class="field-input" id="authPeriod">
+          <option value="15">15 seconds</option>
+          <option value="30" selected>30 seconds</option>
+          <option value="60">60 seconds</option>
+        </select>
+      </label>
+      <label class="field" id="authCounterField" hidden>
+        <span>Counter</span>
+        <input class="field-input" id="authCounter" type="number" min="0" step="1" value="0">
+      </label>
+      <p class="auth-err" id="authFormErr"></p>
+      <div class="auth-form-actions">
+        <button class="btn" id="authCancel" type="button">Cancel</button>
+        <button class="btn primary" id="authSave" type="button">Save</button>
+      </div>
+      <button class="adv-btn danger wide" id="authDelete" type="button" hidden>Delete account</button>
+    </section>
+
+    <section class="auth-view" id="authSecurity" hidden>
+      <p class="auth-view-title">Security</p>
+      <p class="sub-hint">The vault is encrypted with a random key made on this device. A password adds a lock in front of the list.</p>
+      <div class="field" id="authPassSet">
+        <span id="authPassLabel">Set a password</span>
+        <input class="field-input" id="authNewPass" type="password" autocomplete="new-password" placeholder="New password">
+        <input class="field-input" id="authNewPass2" type="password" autocomplete="new-password" placeholder="Repeat password">
+        <button class="btn primary wide" id="authSavePass" type="button">Save password</button>
+      </div>
+      <button class="adv-btn wide" id="authRemovePass" type="button" hidden>Remove password</button>
+      <button class="adv-btn wide" id="authLockNow" type="button" hidden>Lock now</button>
+      <button class="adv-btn danger wide" id="authErase" type="button">Erase authenticator and key</button>
+      <p class="auth-err" id="authSecErr"></p>
+      <div class="auth-form-actions">
+        <button class="btn" id="authSecBack" type="button">Back</button>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div class="tutorial" id="tutorial" aria-hidden="true" inert>
+  <div class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <span class="tutorial-tag">First time</span>
+    <h2 id="tutorialTitle">The settings live behind the right edge.</h2>
+    <p>Move the pointer to the last few pixels of the right edge and hold for two seconds. A handle slides out. Click it.</p>
+    <div class="tutorial-figure" aria-hidden="true">
+      <div class="tut-page">
+        <span class="tut-clock">09:41</span>
+        <span class="tut-search"></span>
+      </div>
+      <span class="tut-zone"></span>
+      <span class="tut-handle">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <svg class="tut-cursor" viewBox="0 0 13 17" aria-hidden="true" focusable="false">
+        <path d="M1.4 1.2 1.4 14.2 4.9 10.8 7.2 16.2 9.7 15 7.4 9.8 12.2 9.6Z"/>
+      </svg>
+    </div>
+    <p class="tutorial-key">Or press <kbd id="tutorialKey">Ctrl+Shift+L</kbd> any time.</p>
+    <div class="tutorial-actions">
+      <button class="btn primary" id="tutorialDone" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="donebar" id="donebar" hidden>
+  <span>Drag the clock anywhere. It stays on screen.</span>
+  <button class="btn primary" id="donebarBtn" type="button">Done</button>
+</div>
+
 <input id="mediaFile" type="file" hidden>
+<input id="fontFile" type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" hidden>
+<input id="cursorFile" type="file" accept=".png,.gif,.webp,.cur,.svg,image/png,image/gif,image/webp,image/svg+xml" hidden>
+<input id="catSpriteFile" type="file" accept=".png,image/png" hidden>
+<input id="authImportFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+<input id="authScanFile" type="file" accept="image/*" hidden>
 
 <template id="miniTpl">
   <span class="mini" aria-hidden="true">
@@ -245,6 +809,29 @@
   </button>
 </template>
 
+<template id="authItemTpl">
+  <div class="auth-item">
+    <button class="auth-main-row" type="button">
+      <span class="auth-meta">
+        <span class="auth-name"></span>
+        <span class="auth-account"></span>
+      </span>
+      <span class="auth-code">000 000</span>
+    </button>
+    <span class="auth-bar"><i></i></span>
+    <div class="auth-item-actions">
+      <button class="auth-copy icon-btn" type="button" aria-label="Copy code" title="Copy code">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+      </button>
+      <button class="auth-menu icon-btn" type="button" aria-label="Edit account" title="Edit account">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>
+      </button>
+    </div>
+  </div>
+</template>
+
 <script src="js/app.js"></script>
+<script src="js/oneko.js"></script>
+<script src="js/auth.js"></script>
 </body>
 </html>
