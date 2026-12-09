@@ -245,6 +245,11 @@
     emptyEl.hidden = !isList || vault.entries.length > 0;
     formEl.hidden = next !== "form";
     securityEl.hidden = next !== "security";
+    var backBtn = $("authBack");
+    if (backBtn) {
+      backBtn.setAttribute("aria-label", isList ? "Back to settings" : "Back to authenticator");
+      backBtn.title = isList ? "Back to settings" : "Back to authenticator";
+    }
     if (next === "list") renderList();
     syncLock();
   }
@@ -881,7 +886,14 @@
   window.LTAuth = {
     open: openPanel,
     updateCodes: updateCodes,
-    isUnlocked: function () { return unlocked; }
+    isUnlocked: function () { return unlocked; },
+    back: function () {
+      if (view !== "list") {
+        setView("list");
+        return true;
+      }
+      return false;
+    }
   };
 
   boot();

@@ -48,6 +48,8 @@ jobs:
           ver="$(node -p "require('./manifest.json').version")"
           mkdir -p build/LovelyTabs
           rsync -a --exclude .git --exclude .github --exclude scripts --exclude dist --exclude build --exclude updates --exclude docs --exclude node_modules ./ build/LovelyTabs/
+          cp dist/lovelytabs.crx build/LovelyTabs/lovelytabs.crx
+          test -s build/LovelyTabs/lovelytabs.crx
           cd build && zip -qr "../dist/LovelyTabs-v${ver}.zip" LovelyTabs
 
       - name: Publish release assets

@@ -1,6 +1,6 @@
 # LovelyTabs
 
-**v1.5.0**
+**v1.5.1**
 
 A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, a clock, a small cat that walks around the page, and an authenticator for your two-factor codes.
 
@@ -31,6 +31,17 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 
 ---
 
+## What's new in 1.5.1
+
+- **CRX in the release ZIP** — the download now contains the signed `lovelytabs.crx` next to the unpacked folder, plus a CRX install guide below. The private `.pem` key is not included and is not needed.
+- **Tutorial edge zone** — the real right-edge hover zone is shown while the tutorial is open, and **Got it** removes it. The miniature red zone inside the tutorial card is smaller and matches the browser scale.
+- **Safer resets** — every reset, including **Reset everything**, asks **Are you sure?** in a custom dialog with an irreversible-action warning; **Reset everything** also notes that the authenticator and its key are kept, and a separate **Cursor** reset was added.
+- **Behaviour ladder** — Sleepy dozes on the nap spot, Curious explores more and occasionally dozes on the spot before exploring again, and Playful never sleeps, roams further, and plays with the kitten by chasing or circling it.
+- **New defaults** — the clock and Oneko start switched off. The clock's default position is the bottom-left.
+- **Authenticator back button** — the `<` header button returns from the account form or password/security panel to the main authenticator list.
+- **Search and clock styles** — Solid uses one colour; Gradient uses both colours with an adjustable angle; Liquid flows both colours; Frozen uses both with an icy shimmer and no hard right-to-left cut.
+- **Fixes** — the pause button now swaps to a resume icon, and the previous follow-area, kitten, throw-momentum, pixel-treat, and Lucide-icon polish remain included.
+
 ## What's new in 1.5.0
 
 - Renamed from MotionTabs to **LovelyTabs**.
@@ -42,6 +53,22 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 - **Settings keybind** — open the panel with a keyboard combination instead of the edge handle.
 - **First-run tutorial** and one-click resets for look, clock, cat and text.
 - **MIT license.**
+
+---
+
+## Is it safe?
+
+Fair question for anything you install by hand. The signed `lovelytabs.crx` was scanned by **VirusTotal**, which runs it past 59 different antivirus engines at once:
+
+![VirusTotal report for lovelytabs.crx: 0 of 59 security vendors flagged it as malicious](docs/07-virustotal.png)
+
+**0 of 59 engines flagged it as malicious.** You do not have to take a screenshot's word for it — open the report yourself:
+
+**[VirusTotal report for `lovelytabs.crx` →](https://www.virustotal.com/gui/file/4d9dda6ae14a3756147aa126ed6747c2e759512d1edae8ebb2961000ce3d0ecc)**
+
+The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX with a fresh timestamp when it packs it, so every build has its own SHA-256; the report covers the 1.5.1 code, not one exact download checksum.
+
+> **What the scan cannot tell you.** A clean scan means no known malware signature matched on the day it was checked. It is not a promise about the future, and it says nothing about whether the code does what it claims. For that, the whole extension is plain, readable HTML, CSS and JavaScript in a folder you can open in any text editor — there is nothing compiled, packed or hidden. The Files section below lists every file.
 
 ---
 
@@ -68,7 +95,7 @@ You do not need to know how to code. You need about two minutes.
 
 ### Step 1 — Download and unzip
 
-Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the **`LovelyTabs-v1.5.0.zip`** file from the **Assets** list at the bottom of the release notes.
+Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the **`LovelyTabs-v1.5.1.zip`** file from the **Assets** list at the bottom of the release notes.
 
 1. Find the ZIP in your `Downloads` folder.
 2. Right-click it → **Extract All…** → **Extract**.
@@ -103,15 +130,26 @@ Press `Ctrl + T`. That is it. The new tab is yours.
 
 > If you see the old Google page instead, make sure LovelyTabs is switched **on** in `chrome://extensions`, then open a brand-new tab. Tabs that were already open keep the old page.
 
+### Option B — Install the CRX (auto-updating)
+
+The release ZIP also contains **`lovelytabs.crx`** inside the extracted `LovelyTabs` folder. This is the packed, signed build. It installs like an extension instead of a live folder, so Chrome can update it from future releases on its own.
+
+1. Unzip the release as in **Step 1**. You should see `lovelytabs.crx` next to `manifest.json`.
+2. Open `chrome://extensions` and turn on **Developer mode**, as in **Steps 2–3**.
+3. Drag **`lovelytabs.crx`** from the folder onto the `chrome://extensions` page.
+4. If Chrome asks, choose **Add extension**.
+
+> **CRX or unpacked?** Use the CRX if you want Chrome to update LovelyTabs automatically. Use **Load unpacked** if you want to edit the files or pull updates yourself. Installing both creates two copies of the extension — remove one first.
+
 ---
 
 ## First run
 
-The first time the page opens, a short tutorial points at the right edge of the screen and shows the settings keybind.
+The first time the page opens, a short tutorial points at the right edge of the screen, paints the real hover zone in red, and shows the settings keybind. Press **Got it** and the red zone disappears.
 
 Two ways in, either one works:
 
-- **The right edge.** Move the pointer to the last **46 pixels** of the window, right edge, and hold it still for **two seconds**. A small `<` handle slides out. Click it.
+- **The right edge.** Move the pointer into the last **46 pixels** of the window, at the right edge, and hover there for **two seconds**. A small `<` handle slides out. Click it.
 - **The keybind.** `Ctrl + Shift + L` opens and closes the panel immediately. You can record a different combination in **Advance settings → Settings keybind**.
 
 Clicking anywhere outside the panel closes it. Inside a sub-panel, one outside click steps back to the main panel, and the next closes it. The panel header holds a **shield** button that opens the authenticator.
@@ -151,21 +189,23 @@ Open it with the small sliders icon next to the **Search bar** row.
 | **Glass blur** | How frosted the glass looks. 0px is clear, 40px is heavy frost. |
 | **Opacity** | How much of the background shows through the fill. |
 | **Style** | **Solid**, **Gradient**, **Liquid**, **Frozen**. |
-| **Colour** | Opens the colour picker for the bar. Gradient, Liquid and both mixed styles use both stops. |
+| **Colour** | Opens the colour picker for the bar. Solid uses the first colour; Gradient, Liquid and Frozen use both. |
 | **Reset search bar** | Puts the bar back to the default width, blur, opacity, colour and style. |
+
+**Solid** uses the first colour as a flat fill. **Gradient** blends both colours at the angle you choose. **Liquid** animates a slow two-colour flow across the bar. **Frozen** uses both colours for an icy fill, takes its outline from the second colour, and runs a smooth shimmer with no hard right-to-left cut.
 
 The search bar is independent of the theme. It draws its own fill, border and text ink, and the ink flips between light and dark from the luminance of the colour you pick, so a pale bar still gets readable text. Light theme restyles the settings panel only.
 
 ### Clock
 
-Open it with the small clock icon next to the **Clock** row.
+Open it with the small clock icon next to the **Clock** row. The clock starts **off** by default and, when first enabled, sits in the **bottom-left** corner.
 
 | Setting | What it does |
 |---|---|
 | **Show clock** | Turns the clock on or off. |
 | **Size** | 20px to 110px. |
-| **Style** | **Solid** plain text, **Gradient** text, **Liquid** animated gradient text, **Frozen** frosted text with an icy glow. All four are text only — the clock never draws a background panel. |
-| **Colour** | Opens the colour picker for the clock. Gradient and Liquid use both stops. |
+| **Style** | **Solid** plain text, **Gradient** text, **Liquid** animated text, **Frozen** frosted text with an icy glow. All four are text only — the clock never draws a background panel. |
+| **Colour** | Opens the colour picker for the clock. Solid uses the first colour; Gradient, Liquid and Frozen use both. |
 | **Seconds** | Adds seconds to the time. |
 | **24-hour time** | Switches between 24-hour and 12-hour. |
 | **Set position** | Enters positioning mode. |
@@ -175,13 +215,13 @@ Open it with the small clock icon next to the **Clock** row.
 
 ### Oneko
 
-Oneko lives on the new tab only. It follows the pointer, treats the search bar as solid, and walks around it instead of through it. When the pointer sits on the bar itself, the cat parks on the bar's edge facing the pointer and picks the chase back up the moment the pointer leaves.
+Oneko lives on the new tab only and is **off by default**. Once switched on, it follows the pointer, treats the search bar as solid, and walks around it instead of through it. When the pointer sits on the bar itself, the cat parks on the bar's edge facing the pointer and picks the chase back up the moment the pointer leaves.
 
 | Control | What it does |
 |---|---|
 | **Oneko** switch | Turns the cat on or off. |
 | **Coat** | Opens the coat picker: 24 coats, from Classic and Calico to Ghost, Vaporwave, Blue Frost and Midnight Blue, plus a custom sprite sheet. Size, opacity and tint live here too. |
-| **Pause / Resume** | Pause sends the cat to its nap spot and keeps it there. Resume returns it to following. |
+| **Pause / Resume** | Pause sends the cat to its nap spot and keeps it there; the button changes to a resume icon. Resume returns it to following. |
 | **Options** | Opens the options below. |
 
 Options:
@@ -195,20 +235,22 @@ Options:
 | **Adjust nap area** | Only enabled for **Custom**. Shows a draggable, resizable box on the page; drag the box to move it, drag a corner to resize it down to 20 × 20. The area is stored as fractions of the window, so it survives a resize. |
 | **Pick up and toss** | Drag the cat and throw it. A slow drag just repositions it; a flick throws it along the line you threw. It spins, bounces off the window edges and off the search bar, then settles wherever it runs out of speed. |
 | **Petting** | Click the cat and it scratches the air, purrs, and throws a few hearts. Click the kitten for a smaller version of the same. With **Pick up and toss** off, a click still pets. Turn both off and the cat ignores the pointer completely. |
-| **Baby** | Adds a kitten that follows the big cat, naps beside it, plays with it, and bolts when you grab or throw the adult. The kitten copies the adult's coat, tint and opacity at about 58% of its size. It cannot be picked up or thrown. |
+| **Baby** | Adds a kitten that spawns on the nap spot with the big cat, follows it, naps beside it and plays with it. In **Playful** mode the two chase each other and run in circles. The kitten stays with the adult even when the adult is grabbed, thrown or petted, copies the adult's coat, tint and opacity at about 58% of its size, and cannot be picked up or thrown. |
 | **Treats** | Double tap empty space to drop a treat. The cat runs to it, eats it, then goes back to following. While paused it stays asleep and the treat waits for it. A treat also parks the cat: follow pauses for 30 seconds, and a second treat releases it early. A reload clears it. |
 | **Thoughts** | Little speech bubbles above the cat. |
 | **Speed** | 2 to 24. |
-| **Follow distance** | How close the cat tries to stay, 16px to 200px. |
+| **Follow area** | Radius of the circle around the cat that starts the chase. The pointer inside the circle starts it following; leaving stops it. 50px up to the whole screen; the cat stops 16px short. A ring previews the area while you drag the slider. |
 | **Reset Oneko** | Puts the cat back to the default coat and behaviour. |
 
 Behaviour is one setting, not three switches:
 
+The modes form a ladder: lazy, balanced, playful.
+
 | Mode | What it does |
 |---|---|
-| **Sleepy** | Dozes off on the nap spot after about seven seconds of a still pointer. |
-| **Curious** | Once it has stood still for 1.8 to 3.2 seconds, a small chance each tick to wander 90 to 280 pixels to a random point. |
-| **Playful** | Same still window, a small chance of a 1.4-second sprint, plus the occasional sprint while it is chasing the pointer. |
+| **Sleepy** | Dozes off on the nap spot after about seven seconds of a still pointer. Lazy and unchanged. |
+| **Curious** | Explores more, wandering 110 to 300 pixels to random points. Every few explorations it sleeps on the spot for 3.6 to 7.8 seconds, then wakes and explores again. |
+| **Playful** | Never sleeps. Roams further and more often than Curious, adds short sprints, and plays with the kitten by chasing it or running circles around it. |
 
 **Search bar top** anchors the nap spot to the bar's left corner and scales with the bar: the strip is a quarter of the bar's width, capped at 150px, inset from the bar's end by a third of its height. Widen or narrow the bar and the strip moves with it, so the cat naps in the same-looking spot at 360px or 900px. The cat picks a random point inside it, so it does not always nap in the same pixel.
 
@@ -227,6 +269,7 @@ Click the **shield** button in the settings header. The authenticator is a separ
 | **Copy** | Click a code to copy it. |
 | **Edit** | Click an account to change its name, account, key, type or period. |
 | **Delete account** | Removes one account. |
+| **Back `<`** | Returns from the account form or the password/security panel to the main authenticator list. |
 
 Adding an account:
 
@@ -265,7 +308,7 @@ This is a convenience vault on your own machine, not a hardened password manager
 | **Cursor** | Load a PNG, GIF, WebP, CUR or SVG cursor. The preview tile shows an arrow while the system cursor is in use. |
 | **Animate custom cursor** | On: the image follows the pointer as an element, so GIF and animated SVG cursors actually animate. Off: the image is used as a native CSS cursor. |
 | **Settings keybind** | Click the box and press a combination. `Esc` cancels. |
-| **Show the settings tutorial again** | Reopens the first-run tutorial. |
+| **Show the settings tutorial again** | Reopens the first-run tutorial, including the real red edge zone. |
 
 Resets:
 
@@ -273,11 +316,12 @@ Resets:
 |---|---|
 | **Look** | Theme, dim, background, custom colour, animation, and the whole search bar (width, blur, opacity, style, colour). |
 | **Clock** | Clock settings and position. |
-| **Oneko** | Coat, size, opacity, tint, behaviour and nap spot. |
-| **Text** | Custom font and cursor. |
+| **Oneko** | Coat, size, opacity, tint, behaviour, nap spot, follow area and baby. |
+| **Text** | Custom font. |
+| **Cursor** | Custom cursor file and animation setting. |
 | **Reset everything** | Every setting and every custom file. **The authenticator is kept.** |
 
-Reset everything asks for confirmation before it runs.
+Every reset opens a custom **Are you sure?** dialog with an irreversible-action warning. **Reset everything** also confirms that the authenticator and its key are kept.
 
 ---
 
@@ -313,7 +357,7 @@ https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest/download/update.xml
 
 Chrome reads that feed on its own schedule, sees a higher `version`, downloads the signed `.crx` from the same release and swaps it in. The feed is written by `scripts/pack.js`, so the version in the feed always matches `manifest.json`.
 
-**Packed install (the one that updates itself).** Install `lovelytabs.crx` once, from the latest release. Chrome derives the extension ID from the signing key, so every later release lands on the same install. Chrome checks for a new build every few hours and updates silently.
+**Packed install (the one that updates itself).** Install `lovelytabs.crx` once, from the latest release ZIP. Chrome derives the extension ID from the signing key, so every later release lands on the same install. Chrome checks for a new build every few hours and updates silently. The CRX is signed; the private `.pem` key is not distributed and is never needed to install or use LovelyTabs.
 
 **Unpacked install (the dev folder).** Chrome ignores `update_url` for unpacked extensions — that is a Chrome rule, not a LovelyTabs one. Pull the latest instead:
 
@@ -323,7 +367,7 @@ powershell -ExecutionPolicy Bypass -File scripts/update.ps1
 
 Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 
-**Releasing.** Bump `version` in `manifest.json`, tag `v<version>`, push the tag. `.github/workflows/release.yml` checks the tag against the manifest, packs and signs the CRX with the `CRX_PRIVATE_KEY` secret, writes `update.xml` and attaches both to the release.
+**Releasing.** Bump `version` in `manifest.json`, tag `v<version>`, push the tag. `.github/workflows/release.yml` checks the tag against the manifest, packs and signs the CRX with the `CRX_PRIVATE_KEY` secret, writes `update.xml`, copies `lovelytabs.crx` into the release ZIP, and attaches all three assets to the release.
 
 > The signing key in `updates/key.pem` is local only and git-ignored. Losing it means a new extension ID and a fresh install. The same key has to be in the `CRX_PRIVATE_KEY` repo secret for CI.
 

@@ -53,10 +53,12 @@
   var TOSS_WALL = 0.78;
   var TOSS_BAR = 0.66;
   var TOSS_STEPS = 6;
-  var TOSS_MIN = 1.2;
-  var TOSS_GAIN = 30;
-  var TOSS_MAX = 60;
+  var TOSS_MIN = 1;
+  var TOSS_GAIN = 45;
+  var TOSS_MAX = 170;
   var HOLD_MS = 30000;
+  var FOLLOW_GAP = 16;
+  var RANGE_DEFAULT = 240;
 
   var THOUGHTS = [
     "mrrp?",
@@ -121,6 +123,10 @@
 
   var petPop = 1;
   var playUntil = 0;
+  var orbitAngle = 0;
+  var orbitDir = 1;
+  var dozeUntil = 0;
+  var curiousWanders = 0;
 
   var babyEl = null;
   var babyBubbleEl = null;
@@ -130,11 +136,11 @@
   var bIdle = 0;
   var bTarget = { x: 0, y: 0 };
   var bBubbleUntil = 0;
-  var bFleeUntil = 0;
   var bPop = 1;
   var bSpawned = false;
   var babySpriteName = "idle";
   var babySpriteFrame = 0;
+  var rangeTimer = 0;
 
   function cs() {
     return window.LT && window.LT.state ? window.LT.state.cat : null;
@@ -222,7 +228,7 @@
     el.style.height = s + "px";
     el.style.backgroundImage = "url(\"" + skinSrc() + "\")";
     el.style.backgroundSize = (s * 8) + "px " + (s * 4) + "px";
-    el.style.opacity = c ? String(clamp(c.opacity / 100, 0.1, 1)) : "1";
+    el.style.setProperty("--oneko-alpha", c ? String(clamp(c.opacity / 100, 0.1, 1)) : "1");
     el.style.setProperty("--oneko-tint", (c ? c.tint : 0) + "deg");
     setSprite(spriteName, spriteFrame);
   }
@@ -235,7 +241,7 @@
     babyEl.style.height = s + "px";
     babyEl.style.backgroundImage = "url(\"" + skinSrc() + "\")";
     babyEl.style.backgroundSize = (s * 8) + "px " + (s * 4) + "px";
-    babyEl.style.opacity = c ? String(clamp(c.opacity / 100, 0.1, 1)) : "1";
+    babyEl.style.setProperty("--oneko-alpha", c ? String(clamp(c.opacity / 100, 0.1, 1)) : "1");
     babyEl.style.setProperty("--oneko-tint", (c ? c.tint : 0) + "deg");
     paintOn(babyEl, babySpriteName, babySpriteFrame, s);
   }
@@ -249,7 +255,10 @@
     el.classList.toggle("off", !on);
     el.style.pointerEvents = grab || pet ? "auto" : "none";
     el.style.cursor = grab ? "grab" : (pet ? "pointer" : "default");
-    if (!on && bubbleEl) bubbleEl.classList.remove("show");
+    if (!on) {
+      el.classList.remove("show-range");
+      if (bubbleEl) bubbleEl.classList.remove("show");
+    }
     if (!babyEl) return;
     var bOn = !!(on && c.baby);
     babyEl.classList.toggle("off", !bOn);
@@ -258,13 +267,25 @@
     if (babyBubbleEl && !bOn) babyBubbleEl.classList.remove("show");
     if (bOn && !bSpawned) {
       bSpawned = true;
-      bpos.x = clamp(pos.x + size(), EDGE, window.innerWidth - EDGE);
-      bpos.y = clamp(pos.y + size(), EDGE, window.innerHeight - EDGE);
+      bpos.x = clamp(pos.x + size() * 0.7, EDGE + bsize() / 2, window.innerWidth - EDGE - bsize() / 2);
+      bpos.y = clamp(pos.y + size() * 0.45, EDGE + bsize() / 2, window.innerHeight - EDGE - bsize() / 2);
       bmode = "follow";
       bIdle = 0;
       applyBabyLook();
     }
     if (!bOn) bSpawned = false;
+  }
+
+  function showRange(ms) {
+    var c = cs();
+    if (!el || !c) return;
+    el.style.setProperty("--follow-range", (c.area || RANGE_DEFAULT) + "px");
+    el.classList.add("show-range");
+    if (rangeTimer) window.clearTimeout(rangeTimer);
+    rangeTimer = window.setTimeout(function () {
+      rangeTimer = 0;
+      if (el) el.classList.remove("show-range");
+    }, ms || 1100);
   }
 
   function place() {
@@ -624,7 +645,8 @@
     idleTicks = 0;
     idleAnim = null;
     idleFrame = 0;
-    if (mode === "sleep" || mode === "goNap") mode = "follow";
+    dozeUntil = 0;
+    if (mode === "sleep" || mode === "goNap" || mode === "doze") mode = "follow";
   }
 
   function startIdle(name) {
@@ -650,6 +672,24 @@
     say("zzz.", 30);
   }
 
+  function wander(reachMin, reachMax) {
+    var angle = Math.random() * Math.PI * 2;
+    var reach = reachMin + Math.random() * (reachMax - reachMin);
+    target.x = clamp(pos.x + Math.cos(angle) * reach, EDGE + size(), window.innerWidth - EDGE - size());
+    target.y = clamp(pos.y + Math.sin(angle) * reach, EDGE + size(), window.innerHeight - EDGE - size());
+    mode = "wander";
+  }
+
+  function startDoze(ms) {
+    mode = "doze";
+    dozeUntil = Date.now() + ms;
+    idleTicks = 0;
+    idleAnim = "sleep";
+    idleFrame = 0;
+    setSprite("sleeping", 0);
+    if (Math.random() < 0.55) say(SLEEPY_THOUGHTS[Math.floor(Math.random() * SLEEPY_THOUGHTS.length)], 18);
+  }
+
   function idleTick() {
     var c = cs();
     idleTicks++;
@@ -661,7 +701,7 @@
       if (idleFrame > 9) idleAnim = null;
       return;
     }
-    if (c.napTyping && idleTicks > 8 && isTyping()) {
+    if (c.mood !== "playful" && c.napTyping && idleTicks > 8 && isTyping()) {
       if (mode !== "goNap") goNap();
       return;
     }
@@ -671,19 +711,22 @@
       return;
     }
 
-    if (c.mood === "curious" && idleTicks > 18 && idleTicks < 32 && Math.random() < 0.014) {
-      var angle = Math.random() * Math.PI * 2;
-      var reach = 90 + Math.random() * 190;
-      target.x = clamp(pos.x + Math.cos(angle) * reach, EDGE + size(), window.innerWidth - EDGE - size());
-      target.y = clamp(pos.y + Math.sin(angle) * reach, EDGE + size(), window.innerHeight - EDGE - size());
-      mode = "wander";
+    if (c.mood === "curious" && idleTicks > 14 && Math.random() < 0.032) {
+      if (curiousWanders >= 2 && dist(pos.x, pos.y, mouse.x, mouse.y) > size() * 2.4) {
+        curiousWanders = 0;
+        startDoze(3600 + Math.random() * 4200);
+        return;
+      }
+      curiousWanders++;
+      wander(110, 300);
       return;
     }
 
-    if (c.mood === "playful" && idleTicks > 24 && idleTicks < 32 && Math.random() < 0.01) {
-      zoomUntil = Date.now() + 1400;
-      setSprite("alert", 0);
-      say("zoomies!", 12);
+    if (c.mood === "playful" && idleTicks > 9 && Math.random() < 0.048) {
+      wander(140, 360);
+      zoomUntil = Date.now() + 650 + Math.random() * 900;
+      if (Math.random() < 0.22) say("zoomies!", 10);
+      return;
     }
 
     setSprite("idle", 0);
@@ -780,33 +823,13 @@
       setSprite("idle", 0);
       mouse.x = pos.x;
       mouse.y = pos.y;
-      if (tossSpeed > 26) say(Math.random() < 0.5 ? "hisss!" : "hmp.", 20);
+      if (tossSpeed > TOSS_MAX * 0.6) say(Math.random() < 0.5 ? "hisss!" : "hmp.", 20);
       else say(Math.random() < 0.6 ? "purr." : "again?", 20);
       tossSpeed = 0;
       wake();
     }
 
     place();
-  }
-
-  function farCorner(s) {
-    var b = boundsFor(s);
-    var spots = [
-      { x: b.loX + 10, y: b.loY + 10 },
-      { x: b.hiX - 10, y: b.loY + 10 },
-      { x: b.loX + 10, y: b.hiY - 10 },
-      { x: b.hiX - 10, y: b.hiY - 10 }
-    ];
-    var best = spots[0];
-    var bestD = -1;
-    for (var i = 0; i < 4; i++) {
-      var d = dist(spots[i].x, spots[i].y, pos.x, pos.y);
-      if (d > bestD) {
-        bestD = d;
-        best = spots[i];
-      }
-    }
-    return { x: best.x, y: best.y };
   }
 
   function besideAdult(s) {
@@ -831,6 +854,17 @@
     };
   }
 
+  function babyPlayTarget(s) {
+    if (Math.random() < 0.34) {
+      var b = boundsFor(s);
+      return {
+        x: clamp(pos.x + (Math.random() - 0.5) * 18, b.loX, b.hiX),
+        y: clamp(pos.y + (Math.random() - 0.5) * 18, b.loY, b.hiY)
+      };
+    }
+    return playSpot(s);
+  }
+
   function babyTick() {
     var c = cs();
     if (!c || !c.on || !c.baby || !babyEl || document.hidden) return;
@@ -846,31 +880,8 @@
     var s = bsize();
     var speed = Math.max(4, c.speed * 0.9);
 
-    if (dragging || flying) {
-      bFleeUntil = Math.max(bFleeUntil, Date.now() + 1300);
-    }
-
-    if (Date.now() < bFleeUntil) {
-      if (bmode !== "flee" && bmode !== "fleeHold") {
-        bmode = "flee";
-        bTarget = farCorner(s);
-        babySay(Math.random() < 0.5 ? "!!" : "eep!", 16);
-      }
-      if (bmode === "flee") {
-        if (routeP(bpos, babyPaint, bTarget.x, bTarget.y, speed * 1.8, s)) bmode = "fleeHold";
-      } else {
-        babyPaint("alert", 0);
-      }
-      bPlace();
-      return;
-    }
-    if (bmode === "flee" || bmode === "fleeHold") {
-      bmode = "follow";
-      bIdle = 0;
-    }
-
-    if (c.paused || mode === "sleep" || mode === "goNap") {
-      if (mode !== "sleep") {
+    if (c.paused || mode === "sleep" || mode === "goNap" || mode === "doze") {
+      if (mode !== "sleep" && mode !== "doze") {
         bmode = "follow";
         if (dist(bpos.x, bpos.y, pos.x, pos.y) > size() * 1.15) {
           routeP(bpos, babyPaint, pos.x, pos.y, speed * 1.6, s);
@@ -902,9 +913,9 @@
     if (Date.now() < playUntil) {
       if (bmode !== "play") {
         bmode = "play";
-        bTarget = playSpot(s);
+        bTarget = babyPlayTarget(s);
       }
-      if (routeP(bpos, babyPaint, bTarget.x, bTarget.y, speed * 1.6, s)) bTarget = playSpot(s);
+      if (routeP(bpos, babyPaint, bTarget.x, bTarget.y, speed * 1.65, s)) bTarget = babyPlayTarget(s);
       if (Math.random() < 0.02) babySay(Math.random() < 0.5 ? "nyoom!" : "!!", 10);
       bPlace();
       return;
@@ -1015,7 +1026,7 @@
       if (Date.now() > holdUntil) {
         holdUntil = 0;
       } else {
-        if (mode === "goNap" || mode === "sleep" || mode === "wander") {
+        if (mode === "goNap" || mode === "sleep" || mode === "doze" || mode === "wander") {
           mode = "follow";
           idleTicks = 0;
         }
@@ -1038,8 +1049,22 @@
     }
 
     if (mode === "sleep") {
-      if (dist(pos.x, pos.y, mouse.x, mouse.y) < 90 + size()) {
+      var reach = c.area || RANGE_DEFAULT;
+      if (dist(pos.x, pos.y, mouse.x, mouse.y) < reach) {
         wake();
+      } else {
+        setSprite("sleeping", Math.floor(frames / 7));
+        place();
+        return;
+      }
+    }
+
+    if (mode === "doze") {
+      if (dist(pos.x, pos.y, mouse.x, mouse.y) < size() * 2.4) {
+        wake();
+      } else if (Date.now() >= dozeUntil) {
+        wake();
+        if (Math.random() < 0.72) wander(120, 310);
       } else {
         setSprite("sleeping", Math.floor(frames / 7));
         place();
@@ -1062,28 +1087,36 @@
       return;
     }
 
-    var near = c.distance + size() * 0.35;
+    var reach = c.area || RANGE_DEFAULT;
     var d = dist(pos.x, pos.y, mouse.x, mouse.y);
     var zooming = Date.now() < zoomUntil;
     var speed = zooming ? Math.max(c.speed + 6, c.speed * 1.8) : c.speed;
 
-    if (c.baby && Date.now() < playUntil) {
-      if (dist(pos.x, pos.y, bpos.x, bpos.y) > size() * 0.75) {
-        routeTo(bpos.x, bpos.y, speed * 1.2);
+    if (c.baby && c.mood === "playful" && Date.now() < playUntil) {
+      var chase = dist(pos.x, pos.y, bpos.x, bpos.y);
+      if (chase > size() * 2.6) {
+        routeTo(bpos.x, bpos.y, speed * 1.45);
         place();
         return;
       }
-      playUntil = 0;
+      orbitAngle += orbitDir * 0.3;
+      var orbitR = size() * 2.1;
+      routeTo(bpos.x + Math.cos(orbitAngle) * orbitR, bpos.y + Math.sin(orbitAngle) * orbitR, speed * 1.6);
+      if (Math.random() < 0.012) say(Math.random() < 0.5 ? "wheee!" : "catch me!", 10);
+      place();
+      return;
     }
 
-    if (c.baby && c.mood !== "sleepy" && !treat && !holdUntil && Math.random() < 0.012) {
-      playUntil = Date.now() + 2200;
+    if (c.baby && c.mood === "playful" && !treat && !holdUntil && Math.random() < 0.02) {
+      playUntil = Date.now() + 2800 + Math.random() * 1400;
+      orbitAngle = Math.atan2(pos.y - bpos.y, pos.x - bpos.x);
+      orbitDir = Math.random() < 0.5 ? -1 : 1;
       if (dist(pos.x, pos.y, bpos.x, bpos.y) > 40) {
         say(Math.random() < 0.5 ? "tag!" : "over here!", 12);
       }
     }
 
-    if (d > near) {
+    if (d > FOLLOW_GAP && d <= reach) {
       var bx = pos.x;
       var by = pos.y;
       var arrived = routeTo(mouse.x, mouse.y, speed);
@@ -1116,7 +1149,28 @@
     var node = document.createElement("span");
     node.className = "cat-treat";
     node.setAttribute("aria-hidden", "true");
-    node.innerHTML = "<svg viewBox=\"0 0 32 20\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 10c4-6 12-7 17-3l4-4v14l-4-4c-5 4-13 3-17-3z\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\"1.6\" fill=\"#101014\"/></svg>";
+    node.innerHTML = "<svg viewBox=\"0 0 16 10\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" focusable=\"false\">" +
+      "<rect x=\"12\" y=\"1\" width=\"2\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"11\" y=\"2\" width=\"4\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"2\" y=\"2\" width=\"9\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"1\" y=\"3\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"2\" y=\"3\" width=\"9\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"3\" y=\"3\" width=\"3\" height=\"1\" fill=\"#ffe3a8\"/>" +
+      "<rect x=\"11\" y=\"3\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"14\" y=\"3\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"1\" y=\"4\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#241407\"/>" +
+      "<rect x=\"3\" y=\"4\" width=\"8\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"11\" y=\"4\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"14\" y=\"4\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"1\" y=\"5\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"2\" y=\"5\" width=\"9\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"11\" y=\"5\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
+      "<rect x=\"14\" y=\"5\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"2\" y=\"6\" width=\"9\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"11\" y=\"6\" width=\"4\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "<rect x=\"12\" y=\"7\" width=\"2\" height=\"1\" fill=\"#8f4a12\"/>" +
+      "</svg>";
     document.body.appendChild(node);
     treatEl = node;
     treat = { x: x, y: y };
@@ -1264,10 +1318,10 @@
     lastMove = Date.now();
     var c = cs();
     if (c && c.paused) return;
-    if (mode === "follow") idleTicks = 0;
-    if (mode === "sleep" || mode === "goNap") {
-      if (dist(pos.x, pos.y, e.clientX, e.clientY) < 100 + size()) wake();
-    }
+    var reach = c && c.area ? c.area : RANGE_DEFAULT;
+    var near = dist(pos.x, pos.y, e.clientX, e.clientY) <= reach;
+    if (mode === "follow" && near) idleTicks = 0;
+    if ((mode === "sleep" || mode === "goNap") && near) wake();
   }
 
   function isUiTarget(node) {
@@ -1332,6 +1386,7 @@
   function sync() {
     if (!ready) return;
     var c = cs();
+    if (c && el) el.style.setProperty("--follow-range", (c.area || RANGE_DEFAULT) + "px");
     if (zoneEl) {
       var show = !!(c && c.on && c.spot === "custom" && document.body.classList.contains("nap-edit"));
       zoneEl.classList.toggle("show", show);
@@ -1359,6 +1414,9 @@
       idleTicks = 0;
       idleAnim = null;
       place();
+    } else if (c && c.mood === "playful" && (mode === "sleep" || mode === "goNap" || mode === "doze")) {
+      wake();
+      place();
     }
   }
 
@@ -1381,10 +1439,11 @@
       ready = true;
       mouse.x = window.innerWidth * 0.5;
       mouse.y = window.innerHeight * 0.5;
-      pos.x = 96;
-      pos.y = window.innerHeight - 120;
-      bpos.x = pos.x + 48;
-      bpos.y = pos.y + 20;
+      var spot = napSpot(false);
+      pos.x = spot.x;
+      pos.y = spot.y;
+      bpos.x = clamp(pos.x + bsize() * 0.7, EDGE + bsize() / 2, window.innerWidth - EDGE - bsize() / 2);
+      bpos.y = clamp(pos.y + bsize() * 0.45, EDGE + bsize() / 2, window.innerHeight - EDGE - bsize() / 2);
       applyLook();
       applyBabyLook();
       place();
@@ -1405,6 +1464,7 @@
     dropTreat: dropTreat,
     pet: petCat,
     petBaby: petBaby,
+    showRange: showRange,
     say: function (text) { say(text, 30); },
     baby: function () { return { x: bpos.x, y: bpos.y, mode: bmode }; }
   };

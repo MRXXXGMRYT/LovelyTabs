@@ -19,19 +19,19 @@
     color: { type: "solid", c1: "#ffffff", c2: "#ff5f9e", angle: 135 },
     media: null,
     clock: {
-      on: true,
+      on: false,
       size: 44,
       mode: "solid",
       c1: "#ffffff",
       c2: "#ff5f9e",
       angle: 135,
-      x: 0.5,
-      y: 0.11,
+      x: 0.06,
+      y: 0.93,
       seconds: false,
       h24: true
     },
     cat: {
-      on: true,
+      on: false,
       paused: false,
       skin: "classic",
       custom: false,
@@ -47,7 +47,7 @@
       treat: true,
       bubbles: true,
       speed: 8,
-      distance: 44,
+      area: 240,
       spot: "search",
       zone: { x: 0.12, y: 0.62, w: 0.2, h: 0.2 }
     },
@@ -232,6 +232,12 @@
   var tutorialDone = document.getElementById("tutorialDone");
   var donebar = document.getElementById("donebar");
   var donebarBtn = document.getElementById("donebarBtn");
+  var confirmBox = document.getElementById("confirmBox");
+  var confirmTitle = document.getElementById("confirmTitle");
+  var confirmText = document.getElementById("confirmText");
+  var confirmWarn = document.getElementById("confirmWarn");
+  var confirmCancel = document.getElementById("confirmCancel");
+  var confirmGo = document.getElementById("confirmGo");
 
   var catSpriteFile = document.getElementById("catSpriteFile");
   var fontFile = document.getElementById("fontFile");
@@ -800,9 +806,34 @@
   function searchInk(s) {
     var l1 = hexLum(s.c1);
     var l2 = hexLum(s.c2);
-    var flat = s.mode === "solid" || s.mode === "frozen";
+    var flat = s.mode === "solid";
     var lum = flat ? l1 : (l1 + l2) / 2;
     return lum > 0.45 ? "#121216" : "#f7f7fa";
+  }
+
+  function swatchCss(target, mode, c1, c2, angle) {
+    if (target === "bg") {
+      return mode === "gradient"
+        ? "linear-gradient(" + angle + "deg, " + c1 + ", " + c2 + ")"
+        : c1;
+    }
+    if (mode === "solid") return c1;
+    if (target === "search") {
+      if (mode === "frozen") {
+        return "linear-gradient(105deg, " + c1 + ", color-mix(in srgb, " + c2 + " 55%, " + c1 + ") 54%, " + c1 + ")";
+      }
+      if (mode === "liquid") {
+        return "linear-gradient(100deg, " + c1 + ", " + c2 + " 24%, " + c1 + " 42%, " + c2 + " 78%, " + c1 + ")";
+      }
+      return "linear-gradient(" + angle + "deg, " + c1 + ", " + c2 + ")";
+    }
+    if (mode === "frozen") {
+      return "linear-gradient(180deg, #ffffff, " + c1 + " 40%, " + c2 + ")";
+    }
+    if (mode === "liquid") {
+      return "linear-gradient(90deg, " + c1 + ", " + c2 + " 28%, " + c1 + " 52%, " + c2 + " 78%, " + c1 + ")";
+    }
+    return "linear-gradient(" + angle + "deg, " + c1 + ", " + c2 + ")";
   }
 
   function applySearch() {
@@ -822,6 +853,9 @@
     form.style.setProperty("--s-dim", hexAlpha(ink, 0.62));
     form.style.setProperty("--s-brd", hexAlpha(ink, 0.16));
     form.style.setProperty("--s-hi", "rgba(255, 255, 255, 0.10)");
+    form.style.setProperty("--s-frz-brd", hexAlpha(s.c2, 0.58));
+    form.style.setProperty("--s-frz-hi", hexAlpha(s.c2, 0.5));
+    form.style.setProperty("--s-frz-glow", hexAlpha(s.c1, 0.2));
     form.style.setProperty("--s-shadow", ink === "#121216" ? "none" : "0 1px 2px rgba(0, 0, 0, 0.45)");
     searchToggle.setAttribute("aria-checked", String(s.on));
     searchToggle.setAttribute("aria-label", s.on ? "Search bar on" : "Search bar off");
@@ -832,7 +866,7 @@
     searchBlurVal.textContent = s.blur + "px";
     searchAlpha.value = s.alpha;
     searchAlphaVal.textContent = s.alpha + "%";
-    searchChip.style.background = "linear-gradient(" + s.angle + "deg, " + s.c1 + ", " + s.c2 + ")";
+    searchChip.style.background = swatchCss("search", s.mode, s.c1, s.c2, s.angle);
     searchColorLabel.textContent = s.mode === "solid" ? "Custom colour" : "Custom colours";
     var modeBtns = searchModes.querySelectorAll("[data-search-mode]");
     for (var i = 0; i < modeBtns.length; i++) {
@@ -990,7 +1024,7 @@
       treat: boolOf(cat.treat, true),
       bubbles: boolOf(cat.bubbles, true),
       speed: numIn(cat.speed, 2, 24, 8),
-      distance: numIn(cat.distance, 16, 200, 44),
+      area: numIn(cat.area, 50, 10000, 240),
       spot: cat.spot === "custom" || cat.spot === "corner" ? "custom" : "search",
       zone: {
         x: clamp(fracIn(zone.x, 0.12), 0, 1 - zw),
@@ -1112,10 +1146,14 @@
     hexChip.style.background = hex;
     if (document.activeElement !== hexInput) hexInput.value = hex.toUpperCase();
     hue.value = pHue;
+    var previewMode = pickerTarget === "bg"
+      ? draft.type
+      : pickerTarget === "search" ? state.search.mode : state.clock.mode;
+    pickerCard.dataset.mode = pickerTarget === "bg" ? draft.type : previewMode;
+    pickerCard.dataset.stops = pickerTarget === "bg" || previewMode !== "solid" ? "2" : "1";
     stopA.style.background = draft.c1;
     stopB.style.background = draft.c2;
-    gpreview.style.background =
-      "linear-gradient(" + draft.angle + "deg, " + draft.c1 + ", " + draft.c2 + ")";
+    gpreview.style.background = swatchCss(pickerTarget, previewMode, draft.c1, draft.c2, draft.angle);
     angleVal.textContent = draft.angle + "\u00b0";
     var chips = presets.querySelectorAll(".preset");
     for (var i = 0; i < chips.length; i++) {
@@ -1136,6 +1174,7 @@
     pickerTitle.textContent = pickerTarget === "search"
       ? "Search bar colour"
       : pickerTarget === "clock" ? "Clock colour" : "Background";
+    pickerCard.dataset.target = pickerTarget;
     tabs.style.display = pickerTarget === "bg" ? "" : "none";
     pickerCard.dataset.mode = draft.type;
     var tabBtns = tabs.querySelectorAll("[data-tab]");
@@ -1190,6 +1229,7 @@
     img.className = "layer";
     img.alt = "";
     img.decoding = "async";
+    img.draggable = false;
     img.src = mediaUrls.image || FALLBACK.image;
     stage.appendChild(img);
     stillEl = img;
@@ -1203,6 +1243,7 @@
       img.className = "layer";
       img.alt = "";
       img.decoding = "async";
+      img.draggable = false;
       img.src = mediaUrls.video;
       stage.appendChild(img);
       videoEl = img;
@@ -1216,6 +1257,7 @@
     v.playsInline = true;
     v.preload = "auto";
     v.disablePictureInPicture = true;
+    v.draggable = false;
     v.src = mediaUrls.video || FALLBACK.video;
     stage.appendChild(v);
     videoEl = v;
@@ -1708,11 +1750,7 @@
 
   searchColor.addEventListener("click", function () { openPicker("search"); });
 
-  searchReset.addEventListener("click", function () {
-    state.search = clone(DEFAULTS.search);
-    applySearch();
-    save();
-  });
+  searchReset.addEventListener("click", function () { askReset("search"); });
 
   dimInput.addEventListener("input", function () {
     state.dim = Number(dimInput.value);
@@ -1746,7 +1784,10 @@
 
   var closerButtons = document.querySelectorAll("[data-close-sub]");
   for (var ci = 0; ci < closerButtons.length; ci++) {
-    closerButtons[ci].addEventListener("click", function () { closeSub(); });
+    closerButtons[ci].addEventListener("click", function (e) {
+      if (e.currentTarget.id === "authBack" && window.LTAuth && window.LTAuth.back && window.LTAuth.back()) return;
+      closeSub();
+    });
   }
 
   document.addEventListener("mousemove", function (e) {
@@ -1804,8 +1845,8 @@
     for (var i = 0; i < modeBtns.length; i++) {
       modeBtns[i].setAttribute("aria-checked", String(modeBtns[i].dataset.clockMode === state.clock.mode));
     }
-    clockChip.style.background = "linear-gradient(" + state.clock.angle + "deg, " + state.clock.c1 + ", " + state.clock.c2 + ")";
-    clockColorLabel.textContent = state.clock.mode === "gradient" || state.clock.mode === "liquid" ? "Custom colours" : "Custom colour";
+    clockChip.style.background = swatchCss("clock", state.clock.mode, state.clock.c1, state.clock.c2, state.clock.angle);
+    clockColorLabel.textContent = state.clock.mode === "solid" ? "Custom colour" : "Custom colours";
     clockSeconds.setAttribute("aria-checked", String(state.clock.seconds));
     clock24.setAttribute("aria-checked", String(state.clock.h24));
     clockSub.textContent = clockSubtitle();
@@ -1935,11 +1976,7 @@
   });
 
   clockPosPanel.addEventListener("click", beginClockPos);
-  clockReset.addEventListener("click", function () {
-    state.clock = clone(DEFAULTS.clock);
-    applyClock();
-    save();
-  });
+  clockReset.addEventListener("click", function () { askReset("clock"); });
 
   function buildSkins() {
     if (!catSkins || catSkins.childElementCount) return;
@@ -1987,6 +2024,19 @@
     };
   }
 
+  function followLimit() {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    return Math.max(50, Math.ceil(Math.sqrt(w * w + h * h)));
+  }
+
+  function syncFollowLimit() {
+    if (!catDistance) return;
+    var max = Math.max(followLimit(), state.cat.area);
+    catDistance.max = String(max);
+    if (Number(catDistance.value) > max) catDistance.value = String(max);
+  }
+
   function paintNapZone() {
     if (!napZone) return;
     var r = napZoneRect();
@@ -2005,12 +2055,13 @@
   }
 
   function syncCatUi() {
+    syncFollowLimit();
     catToggle.setAttribute("aria-checked", String(state.cat.on));
     catPauseLabel.textContent = state.cat.paused ? "Resume" : "Pause";
     var pauseIcon = catPause.querySelector(".ico-pause");
     var playIcon = catPause.querySelector(".ico-play");
-    if (pauseIcon) pauseIcon.hidden = state.cat.paused;
-    if (playIcon) playIcon.hidden = !state.cat.paused;
+    if (pauseIcon) pauseIcon.toggleAttribute("hidden", state.cat.paused);
+    if (playIcon) playIcon.toggleAttribute("hidden", !state.cat.paused);
     catPause.setAttribute("aria-label", state.cat.paused ? "Resume Oneko" : "Pause Oneko");
     catFollow.setAttribute("aria-checked", String(state.cat.follow));
     var moods = catMood.querySelectorAll("[data-cat-mood]");
@@ -2019,10 +2070,10 @@
     }
     if (catMoodHint) {
       catMoodHint.textContent = state.cat.mood === "curious"
-        ? "Curious wanders toward things when the pointer rests."
+        ? "Curious explores more, dozes on the spot, then explores again."
         : state.cat.mood === "playful"
-          ? "Playful darts around in short bursts."
-          : "Sleepy dozes off when you leave the pointer still.";
+          ? "Playful never sleeps, roams further, and chases the kitten."
+          : "Sleepy dozes off on the nap spot when you leave the pointer still.";
     }
     catNapTyping.setAttribute("aria-checked", String(state.cat.napTyping));
     catToss.setAttribute("aria-checked", String(state.cat.toss));
@@ -2050,8 +2101,8 @@
     catTintVal.textContent = state.cat.tint + "\u00b0";
     catSpeed.value = state.cat.speed;
     catSpeedVal.textContent = String(state.cat.speed);
-    catDistance.value = state.cat.distance;
-    catDistanceVal.textContent = state.cat.distance + "px";
+    catDistance.value = state.cat.area;
+    catDistanceVal.textContent = state.cat.area + "px";
     catSub.textContent = (state.cat.custom ? "Custom" : catSkinName()) + ", " + state.cat.size + "px";
     if (catSkins) {
       var skins = catSkins.querySelectorAll("[data-skin]");
@@ -2138,14 +2189,7 @@
     storeAsset("cat", file);
   });
 
-  catSkinReset.addEventListener("click", function () {
-    state.cat.skin = "classic";
-    state.cat.custom = false;
-    clearAsset("cat");
-    applyCat();
-    paintAssetUi();
-    save();
-  });
+  catSkinReset.addEventListener("click", function () { askReset("coat"); });
 
   catFollow.addEventListener("click", function () { setCatFlag("follow", !state.cat.follow); });
   catMood.addEventListener("click", function (e) {
@@ -2182,7 +2226,10 @@
   catOpacity.addEventListener("input", function () { setCatNum("opacity", catOpacity, catOpacityVal, "%"); });
   catTint.addEventListener("input", function () { setCatNum("tint", catTint, catTintVal, "\u00b0"); });
   catSpeed.addEventListener("input", function () { setCatNum("speed", catSpeed, catSpeedVal, ""); });
-  catDistance.addEventListener("input", function () { setCatNum("distance", catDistance, catDistanceVal, "px"); });
+  catDistance.addEventListener("input", function () {
+    setCatNum("area", catDistance, catDistanceVal, "px");
+    if (window.Oneko && window.Oneko.showRange) window.Oneko.showRange(1100);
+  });
 
   napZone.addEventListener("pointerdown", function (e) {
     if (!napEdit || state.cat.spot !== "custom" || e.button !== 0) return;
@@ -2256,12 +2303,7 @@
   napZone.addEventListener("pointerup", endNapDrag);
   napZone.addEventListener("pointercancel", endNapDrag);
 
-  catReset.addEventListener("click", function () {
-    state.cat = clone(DEFAULTS.cat);
-    setNapEdit(false);
-    applyCat();
-    save();
-  });
+  catReset.addEventListener("click", function () { askReset("cat"); });
 
   fontPick.addEventListener("click", function () {
     fontFile.value = "";
@@ -2377,23 +2419,43 @@
 
   function resetCat() {
     state.cat = clone(DEFAULTS.cat);
+    setNapEdit(false);
     applyCat();
+    save();
+  }
+
+  function resetSearch() {
+    state.search = clone(DEFAULTS.search);
+    applySearch();
+    save();
+  }
+
+  function resetCoat() {
+    state.cat.skin = "classic";
+    state.cat.custom = false;
+    clearAsset("cat");
+    applyCat();
+    paintAssetUi();
     save();
   }
 
   function resetText() {
     state.font = clone(DEFAULTS.font);
-    state.cursor = clone(DEFAULTS.cursor);
     clearAsset("font");
-    clearAsset("cursor");
     applyFont();
+    paintAssetUi();
+    save();
+  }
+
+  function resetCursor() {
+    state.cursor = clone(DEFAULTS.cursor);
+    clearAsset("cursor");
     applyCursor();
     paintAssetUi();
     save();
   }
 
   function resetEverything() {
-    if (!window.confirm("Reset every setting and remove custom files? The authenticator is kept.")) return;
     var auth = state.auth;
     var tutorialSeen = state.tutorialSeen;
     state = clone(DEFAULTS);
@@ -2412,18 +2474,85 @@
     save();
   }
 
+  var confirmAction = null;
+  var confirmReturnFocus = null;
+
+  function openConfirm(opts, action) {
+    confirmAction = action;
+    confirmReturnFocus = document.activeElement;
+    confirmTitle.textContent = opts.title || "Are you sure?";
+    confirmText.textContent = opts.text || "This reset cannot be undone.";
+    confirmWarn.textContent = opts.warn || "This cannot be reverted.";
+    confirmGo.textContent = opts.button || "Reset";
+    confirmBox.inert = false;
+    confirmBox.classList.add("open");
+    confirmBox.setAttribute("aria-hidden", "false");
+    window.setTimeout(function () { confirmCancel.focus(); }, 60);
+  }
+
+  function closeConfirm(run) {
+    if (!confirmBox.classList.contains("open")) return;
+    confirmBox.classList.remove("open");
+    confirmBox.setAttribute("aria-hidden", "true");
+    confirmBox.inert = true;
+    var action = confirmAction;
+    confirmAction = null;
+    var back = confirmReturnFocus;
+    confirmReturnFocus = null;
+    if (back && back.focus) window.setTimeout(function () { back.focus(); }, 40);
+    if (run && action) action();
+  }
+
+  confirmCancel.addEventListener("click", function () { closeConfirm(false); });
+  confirmGo.addEventListener("click", function () { closeConfirm(true); });
+  confirmBox.addEventListener("click", function (e) {
+    if (e.target === confirmBox) closeConfirm(false);
+  });
+
+  var resetCopy = {
+    look: { text: "This resets the theme, background, animation and the whole search bar, including its custom colours." },
+    clock: { text: "This resets the clock style, colours, size and position." },
+    cat: { text: "This resets the cat coat, behaviour, nap spot and kitten." },
+    coat: { text: "This removes the custom coat and returns Oneko to the classic coat." },
+    search: { text: "This resets the search bar width, blur, opacity, style and colours." },
+    text: { text: "This removes the custom font and goes back to the system font." },
+    cursor: { text: "This removes the custom cursor and goes back to the system cursor." },
+    all: {
+      text: "This resets every setting and removes every custom file.",
+      warn: "This cannot be reverted. Your authenticator and its key are kept.",
+      button: "Reset everything"
+    }
+  };
+
+  function runReset(kind) {
+    if (kind === "look") resetLook();
+    else if (kind === "clock") resetClock();
+    else if (kind === "cat") resetCat();
+    else if (kind === "coat") resetCoat();
+    else if (kind === "search") resetSearch();
+    else if (kind === "text") resetText();
+    else if (kind === "cursor") resetCursor();
+    else if (kind === "all") resetEverything();
+  }
+
+  function askReset(kind) {
+    var copy = resetCopy[kind] || resetCopy.all;
+    openConfirm({
+      title: "Are you sure?",
+      text: copy.text,
+      warn: copy.warn,
+      button: copy.button || "Reset"
+    }, function () { runReset(kind); });
+  }
+
   var resetButtons = document.querySelectorAll("[data-reset]");
   for (var ri = 0; ri < resetButtons.length; ri++) {
     resetButtons[ri].addEventListener("click", function (e) {
-      var kind = e.currentTarget.dataset.reset;
-      if (kind === "look") resetLook();
-      else if (kind === "clock") resetClock();
-      else if (kind === "cat") resetCat();
-      else if (kind === "text") resetText();
+      askReset(e.currentTarget.dataset.reset);
     });
   }
 
-  resetAll.addEventListener("click", resetEverything);
+  resetAll.addEventListener("click", function () { askReset("all"); });
 
   function applyAll() {
     applyTheme();
@@ -2613,6 +2742,10 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if (confirmBox.classList.contains("open")) {
+        closeConfirm(false);
+        return;
+      }
       if (tutorial.classList.contains("open")) {
         closeTutorial();
         return;
@@ -2665,6 +2798,7 @@
 
   window.addEventListener("resize", function () {
     if (!clockEl.hidden) setClockPosition(state.clock.x, state.clock.y);
+    syncFollowLimit();
     paintNapZone();
     if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
   });

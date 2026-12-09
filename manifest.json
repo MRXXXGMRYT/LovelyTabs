@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LovelyTabs",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Glass search, video or still background, clock, authenticator, custom fonts and cursors, plus a cat that lives on the page.",
   "update_url": "https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest/download/update.xml",
   "chrome_url_overrides": {
