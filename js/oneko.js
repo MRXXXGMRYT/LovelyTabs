@@ -1,6 +1,13 @@
 (function () {
   "use strict";
 
+  var GLOBAL = window.__LT_GLOBAL__ || null;
+  if (GLOBAL && GLOBAL.onekoLoaded) {
+    if (window.Oneko && window.Oneko.sync) window.Oneko.sync();
+    return;
+  }
+  if (GLOBAL) GLOBAL.onekoLoaded = true;
+
   var CELLS = {
     idle: [[3, 3]],
     alert: [[7, 3]],
@@ -146,6 +153,20 @@
     return window.LT && window.LT.state ? window.LT.state.cat : null;
   }
 
+  function isGlobal() {
+    return Boolean(window.__LT_GLOBAL__);
+  }
+
+  function byId(id) {
+    var ids = window.__LT_GLOBAL__ && window.__LT_GLOBAL__.ids;
+    return document.getElementById(ids && ids[id] ? ids[id] : id);
+  }
+
+  function hostFor() {
+    var g = window.__LT_GLOBAL__;
+    return g && g.root ? g.root : document.body;
+  }
+
   function clamp(n, lo, hi) {
     return Math.min(hi, Math.max(lo, n));
   }
@@ -166,6 +187,7 @@
   }
 
   function barRect() {
+    if (isGlobal()) return null;
     var box = document.querySelector(".searchbox");
     if (!box || box.hidden) return null;
     var r = box.getBoundingClientRect();
@@ -217,7 +239,10 @@
     for (var i = 0; i < SKINS.length; i++) {
       if (c && SKINS[i].id === c.skin) pick = SKINS[i];
     }
-    return (pick || SKINS[0]).src;
+    var src = (pick || SKINS[0]).src;
+    var g = window.__LT_GLOBAL__;
+    if (g && g.skinBase) return g.skinBase + src.slice(src.lastIndexOf("/") + 1);
+    return src;
   }
 
   function applyLook() {
@@ -337,7 +362,7 @@
     node.style.left = x + "px";
     node.style.top = y + "px";
     node.style.setProperty("--hx", ((Math.random() - 0.5) * 26) + "px");
-    document.body.appendChild(node);
+    hostFor().appendChild(node);
     window.setTimeout(function () { if (node.parentNode) node.remove(); }, 820);
   }
 
@@ -580,6 +605,7 @@
   }
 
   function zoneRect(forceSearch) {
+    if (isGlobal()) return null;
     var c = cs();
     if (!c) return null;
     if (!forceSearch && c.spot === "custom") {
@@ -604,6 +630,12 @@
   }
 
   function napSpot(forceSearch) {
+    if (isGlobal()) {
+      var gb = viewBounds();
+      napAt.x = clamp(pos.x, gb.loX, gb.hiX);
+      napAt.y = clamp(pos.y, gb.loY, gb.hiY);
+      return napAt;
+    }
     var z = zoneRect(forceSearch);
     if (!z) {
       var fb = viewBounds();
@@ -1135,6 +1167,15 @@
     place();
   }
 
+  function extURL(path) {
+    try {
+      if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL) {
+        return chrome.runtime.getURL(path);
+      }
+    } catch (e) { }
+    return path;
+  }
+
   function makeTreat(x, y) {
     if (treatEl) treatEl.remove();
     var r = barRect();
@@ -1149,29 +1190,17 @@
     var node = document.createElement("span");
     node.className = "cat-treat";
     node.setAttribute("aria-hidden", "true");
-    node.innerHTML = "<svg viewBox=\"0 0 16 10\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" focusable=\"false\">" +
-      "<rect x=\"12\" y=\"1\" width=\"2\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"11\" y=\"2\" width=\"4\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"2\" y=\"2\" width=\"9\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"1\" y=\"3\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"2\" y=\"3\" width=\"9\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"3\" y=\"3\" width=\"3\" height=\"1\" fill=\"#ffe3a8\"/>" +
-      "<rect x=\"11\" y=\"3\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"14\" y=\"3\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"1\" y=\"4\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#241407\"/>" +
-      "<rect x=\"3\" y=\"4\" width=\"8\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"11\" y=\"4\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"14\" y=\"4\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"1\" y=\"5\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"2\" y=\"5\" width=\"9\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"11\" y=\"5\" width=\"3\" height=\"1\" fill=\"#ffb347\"/>" +
-      "<rect x=\"14\" y=\"5\" width=\"1\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"2\" y=\"6\" width=\"9\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"11\" y=\"6\" width=\"4\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "<rect x=\"12\" y=\"7\" width=\"2\" height=\"1\" fill=\"#8f4a12\"/>" +
-      "</svg>";
-    document.body.appendChild(node);
+    var img = document.createElement("img");
+    var variant = Math.random() < 0.5 ? 1 : 2;
+    var angle = Math.floor(Math.random() * 360) - 180;
+    img.src = extURL("assets/treat/fish-" + variant + ".png");
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    img.setAttribute("aria-hidden", "true");
+    img.style.setProperty("--treat-rot", angle + "deg");
+    node.appendChild(img);
+    hostFor().appendChild(node);
     treatEl = node;
     treat = { x: x, y: y };
     place();
@@ -1326,7 +1355,7 @@
 
   function isUiTarget(node) {
     if (!node || !node.closest) return false;
-    return !!node.closest(".panel, .subpanel, .picker, .tutorial, .donebar, .searchbox, .handle, .oneko, .nap-zone, .search-panel, button, a, input, textarea, select, label");
+    return !!node.closest(".panel, .subpanel, .picker, .tutorial, .donebar, .searchbox, .handle, .oneko, .nap-zone, .search-panel, .ltg-root, button, a, input, textarea, select, label");
   }
 
   function onDocPointerDown(e) {
@@ -1386,6 +1415,10 @@
   function sync() {
     if (!ready) return;
     var c = cs();
+    if (c && c.on && el && !timer) {
+      start();
+      return;
+    }
     if (c && el) el.style.setProperty("--follow-range", (c.area || RANGE_DEFAULT) + "px");
     if (zoneEl) {
       var show = !!(c && c.on && c.spot === "custom" && document.body.classList.contains("nap-edit"));
@@ -1429,11 +1462,42 @@
   }
 
   function init() {
-    el = document.getElementById("cat");
-    bubbleEl = document.getElementById("catBubble");
-    babyEl = document.getElementById("babyCat");
-    babyBubbleEl = document.getElementById("babyBubble");
-    zoneEl = document.getElementById("napZone");
+    if (!isGlobal() && document.documentElement.getAttribute("data-lt-panel") === "embed") return;
+    if (isGlobal()) {
+      window.__LT_GLOBAL__.whenReady(function () {
+        el = byId("cat");
+        bubbleEl = byId("catBubble");
+        babyEl = byId("babyCat");
+        babyBubbleEl = byId("babyBubble");
+        zoneEl = byId("napZone");
+        if (!el) return;
+        ready = true;
+        mouse.x = window.innerWidth * 0.5;
+        mouse.y = window.innerHeight * 0.5;
+        pos.x = window.innerWidth - size() * 2.5;
+        pos.y = window.innerHeight - size() * 2.5;
+        clampPos();
+        bpos.x = clamp(pos.x + bsize() * 0.7, EDGE + bsize() / 2, window.innerWidth - EDGE - bsize() / 2);
+        bpos.y = clamp(pos.y + bsize() * 0.45, EDGE + bsize() / 2, window.innerHeight - EDGE - bsize() / 2);
+        applyLook();
+        applyBabyLook();
+        place();
+        bPlace();
+        window.LT.onChange(function () {
+          var c = cs();
+          if (c && c.on && !timer) start();
+          sync();
+        });
+        if (cs() && cs().on) start();
+        sync();
+      });
+      return;
+    }
+    el = byId("cat");
+    bubbleEl = byId("catBubble");
+    babyEl = byId("babyCat");
+    babyBubbleEl = byId("babyBubble");
+    zoneEl = byId("napZone");
     if (!el) return;
     window.LT.ready(function () {
       ready = true;

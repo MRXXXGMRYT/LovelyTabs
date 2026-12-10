@@ -56,7 +56,8 @@
     keybind: "Ctrl+Shift+L",
     tutorialSeen: false,
     auth: null,
-    assets: {}
+    assets: {},
+    global: { font: false, cursor: false, oneko: false, sites: [] }
   };
 
   var SKIN_IDS = [
@@ -223,9 +224,30 @@
   var cursorName = document.getElementById("cursorName");
   var cursorPick = document.getElementById("cursorPick");
   var cursorAnimated = document.getElementById("cursorAnimated");
+  var fontHint = document.getElementById("fontHint");
+  var cursorHint = document.getElementById("cursorHint");
   var keybindInput = document.getElementById("keybind");
   var tutorialShow = document.getElementById("tutorialShow");
   var resetAll = document.getElementById("resetAll");
+
+  var globalFont = document.getElementById("globalFont");
+  var globalCursor = document.getElementById("globalCursor");
+  var globalOneko = document.getElementById("globalOneko");
+  var globalHint = document.getElementById("globalHint");
+  var globalGrant = document.getElementById("globalGrant");
+  var globalFontHint = document.getElementById("globalFontHint");
+  var globalCursorHint = document.getElementById("globalCursorHint");
+  var sitesBtn = document.getElementById("sitesBtn");
+  var sitesSub = document.getElementById("sitesSub");
+  var sitesPanel = document.getElementById("sitesPanel");
+  var siteNow = document.getElementById("siteNow");
+  var siteNowName = document.getElementById("siteNowName");
+  var siteForm = document.getElementById("siteForm");
+  var siteInput = document.getElementById("siteInput");
+  var siteNote = document.getElementById("siteNote");
+  var sitesList = document.getElementById("sitesList");
+  var sitesEmpty = document.getElementById("sitesEmpty");
+  var sitesReset = document.getElementById("sitesReset");
 
   var tutorial = document.getElementById("tutorial");
   var tutorialKey = document.getElementById("tutorialKey");
@@ -257,6 +279,18 @@
   var readyQueue = [];
   var changeListeners = [];
   var lastLocalWrite = 0;
+
+  var panelParams = null;
+  try { panelParams = new URLSearchParams(window.location.search); } catch (e) { }
+  var panelMode = Boolean(panelParams && panelParams.get("panel") === "1");
+  var panelStandalone = panelMode && panelParams.get("standalone") === "1";
+  var panelEmbed = panelMode && !panelStandalone;
+  var panelPreview = false;
+  var panelToken = panelMode ? String(panelParams.get("token") || "") : "";
+  var panelSiteRaw = panelMode ? String(panelParams.get("site") || "") : "";
+  var panelSite = normalizeSiteOrigin(panelSiteRaw);
+  var globalPermission = null;
+  var globalBusy = false;
 
   var assets = { cat: null, font: null, cursor: null };
   var fontFace = null;
@@ -697,10 +731,13 @@
 
   function clearAsset(slot) {
     dropAssetMemory(slot);
+    if (slot === "font" && state.global) state.global.font = false;
+    if (slot === "cursor" && state.global) state.global.cursor = false;
     applyFont();
     applyCursor();
     applyCat();
     paintAssetUi();
+    syncGlobalUi();
     persist();
     return deleteSlot(slot);
   }
@@ -891,6 +928,23 @@
     return typeof value === "boolean" ? value : fallback;
   }
 
+  function normalizeSiteOrigin(value) {
+    var text = String(value || "").trim().toLowerCase();
+    if (!text) return "";
+    if (!/^[a-z][a-z0-9+.-]*:\/\//.test(text)) text = "https://" + text;
+    try {
+      var u = new URL(text);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      return u.origin;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function siteHost(origin) {
+    try { return new URL(origin).host; } catch (e) { return String(origin || ""); }
+  }
+
   function moodOf(cat) {
     if (cat.mood === "sleepy" || cat.mood === "curious" || cat.mood === "playful") return cat.mood;
     if (cat.sleep !== false) return "sleepy";
@@ -1059,6 +1113,25 @@
       if (meta) cleanAssets[slot] = meta;
     });
     state.assets = cleanAssets;
+
+    var globalIn = state.global && typeof state.global === "object" ? state.global : {};
+    var siteRows = Array.isArray(globalIn.sites) ? globalIn.sites : [];
+    var cleanSites = [];
+    var seenSites = Object.create(null);
+    for (var gi = 0; gi < siteRows.length && cleanSites.length < 500; gi++) {
+      var row = siteRows[gi];
+      if (!row || typeof row !== "object") continue;
+      var origin = normalizeSiteOrigin(row.origin);
+      if (!origin || seenSites[origin]) continue;
+      seenSites[origin] = true;
+      cleanSites.push({ origin: origin, mode: row.mode === "block" ? "block" : "allow" });
+    }
+    state.global = {
+      font: boolOf(globalIn.font, false),
+      cursor: boolOf(globalIn.cursor, false),
+      oneko: boolOf(globalIn.oneko, false),
+      sites: cleanSites
+    };
   }
 
   function sceneCss(c) {
@@ -1481,13 +1554,18 @@
     handle.classList.add("show");
   }
 
-  function closePanel() {
+  function closePanel(keepView) {
     panelOpen = false;
     panel.classList.remove("open");
     panel.setAttribute("aria-hidden", "true");
     panel.inert = true;
     handle.setAttribute("aria-expanded", "false");
     if (!inZone) handle.classList.remove("show");
+    if (!keepView && panelPreview) {
+      panelPreview = false;
+      document.documentElement.removeAttribute("data-lt-panel");
+      panel.scrollTop = 0;
+    }
   }
 
   function togglePanel() {
@@ -1516,7 +1594,7 @@
     if (!el) return;
     if (openSubId === id) return;
     hideSub();
-    if (panelOpen) closePanel();
+    if (panelOpen) closePanel(true);
     if (picker.classList.contains("open")) closePicker();
     openSubId = id;
     el.inert = false;
@@ -1544,6 +1622,305 @@
       return;
     }
     togglePanel();
+  }
+
+  function dismissPanel() {
+    if (panelEmbed) {
+      if (!panelToken) return;
+      try {
+        window.parent.postMessage({ type: "lt-panel-close", token: panelToken }, "*");
+      } catch (e) { }
+      return;
+    }
+    if (panelOpen) closePanel();
+  }
+
+  function openGlobalPanel() {
+    if (openSubId) hideSub();
+    if (!panelMode) {
+      panelPreview = true;
+      document.documentElement.setAttribute("data-lt-panel", "standalone");
+    }
+    panel.scrollTop = 0;
+    refreshPermission();
+    openPanel();
+  }
+
+  function requestAllSites() {
+    return new Promise(function (resolve) {
+      if (typeof chrome === "undefined" || !chrome.permissions || !chrome.permissions.request) {
+        resolve(false);
+        return;
+      }
+      try {
+        chrome.permissions.request({ origins: ["<all_urls>"] }, function (granted) {
+          resolve(!chrome.runtime.lastError && Boolean(granted));
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  }
+
+  function refreshPermission() {
+    if (typeof chrome === "undefined" || !chrome.permissions || !chrome.permissions.contains) {
+      globalPermission = false;
+      syncGlobalUi();
+      return;
+    }
+    try {
+      chrome.permissions.contains({ origins: ["<all_urls>"] }, function (granted) {
+        if (chrome.runtime.lastError) granted = false;
+        globalPermission = Boolean(granted);
+        syncGlobalUi();
+      });
+    } catch (e) {
+      globalPermission = false;
+      syncGlobalUi();
+    }
+  }
+
+  function syncBackground() {
+    if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.sendMessage) return;
+    try {
+      chrome.runtime.sendMessage({ type: "lt-sync" }, function () {
+        if (chrome.runtime.lastError) { /* background asleep */ }
+      });
+    } catch (e) { }
+  }
+
+  function globalHasAny() {
+    return Boolean(state.global.font || state.global.cursor || state.global.oneko);
+  }
+
+  function siteModeFor(origin) {
+    for (var i = 0; i < state.global.sites.length; i++) {
+      if (state.global.sites[i].origin === origin) return state.global.sites[i].mode;
+    }
+    return "";
+  }
+
+  function updateSiteNow() {
+    if (!siteNow) return;
+    if (!panelSite) {
+      siteNow.hidden = true;
+      return;
+    }
+    siteNow.hidden = false;
+    if (siteNowName) siteNowName.textContent = siteHost(panelSite);
+    var mode = siteModeFor(panelSite);
+    var buttons = siteNow.querySelectorAll("[data-site-now]");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].dataset.siteNow === mode;
+      buttons[i].setAttribute("aria-checked", String(on));
+      buttons[i].classList.toggle("active", on);
+    }
+  }
+
+  function syncGlobalUi() {
+    var hasFont = Boolean(assets.font);
+    var hasCursor = Boolean(assets.cursor);
+
+    if (globalFont) {
+      globalFont.setAttribute("aria-checked", String(state.global.font));
+      globalFont.disabled = globalBusy || !hasFont;
+      globalFont.setAttribute("aria-disabled", String(globalBusy || !hasFont));
+    }
+    if (globalCursor) {
+      globalCursor.setAttribute("aria-checked", String(state.global.cursor));
+      globalCursor.disabled = globalBusy || !hasCursor;
+      globalCursor.setAttribute("aria-disabled", String(globalBusy || !hasCursor));
+    }
+    if (globalOneko) {
+      globalOneko.setAttribute("aria-checked", String(state.global.oneko));
+      globalOneko.disabled = globalBusy;
+      globalOneko.setAttribute("aria-disabled", String(globalBusy));
+    }
+
+    if (globalFontHint) {
+      globalFontHint.textContent = hasFont
+        ? (state.global.font ? "On for every site" : "Uses your font file")
+        : "Add a font file first";
+    }
+    if (globalCursorHint) {
+      globalCursorHint.textContent = hasCursor
+        ? (state.global.cursor ? "On for every site" : "Uses your cursor file")
+        : "Add a cursor file first";
+    }
+    if (fontHint) {
+      fontHint.textContent = "WOFF, WOFF2, TTF, OTF" + (state.global.font ? " \u00b7 used everywhere" : "");
+    }
+    if (cursorHint) {
+      cursorHint.textContent = "PNG, GIF, WebP, CUR" + (state.global.cursor ? " \u00b7 used everywhere" : "");
+    }
+
+    var rules = state.global.sites.length;
+    var allowRules = state.global.sites.some(function (site) { return site.mode === "allow"; });
+    if (sitesSub) {
+      sitesSub.textContent = rules
+        ? rules + (rules === 1 ? " site rule" : " site rules")
+        : "No site rules";
+    }
+
+    var needAccess = globalHasAny() || allowRules;
+    if (globalHint) {
+      if (globalBusy) {
+        globalHint.textContent = "Waiting for Chrome\u2026";
+      } else if (globalPermission === null) {
+        globalHint.textContent = "Checking site access\u2026";
+      } else if (!globalPermission) {
+        globalHint.textContent = needAccess
+          ? "Access to all sites is off, so nothing runs yet."
+          : "Chrome asks for access the first time you turn one on.";
+      } else {
+        globalHint.textContent = "Effects follow these switches and the site rules below.";
+      }
+    }
+    if (globalGrant) globalGrant.hidden = !(needAccess && globalPermission === false && !globalBusy);
+
+    updateSiteNow();
+  }
+
+  function setGlobalEffect(key) {
+    if (globalBusy) return;
+    var next = !state.global[key];
+    if (!next) {
+      state.global[key] = false;
+      syncGlobalUi();
+      save();
+      syncBackground();
+      return;
+    }
+    if (key === "font" && !assets.font) {
+      if (globalHint) globalHint.textContent = "Add a font file in Advance settings first.";
+      return;
+    }
+    if (key === "cursor" && !assets.cursor) {
+      if (globalHint) globalHint.textContent = "Add a cursor file in Advance settings first.";
+      return;
+    }
+    globalBusy = true;
+    syncGlobalUi();
+    requestAllSites().then(function (granted) {
+      globalBusy = false;
+      globalPermission = granted;
+      if (!granted) {
+        syncGlobalUi();
+        if (globalHint) globalHint.textContent = "Chrome did not grant access, so nothing was turned on.";
+        return;
+      }
+      state.global[key] = true;
+      syncGlobalUi();
+      save();
+      syncBackground();
+    });
+  }
+
+  function addSiteRule(value, mode, quiet) {
+    var origin = normalizeSiteOrigin(value);
+    if (!origin) {
+      if (!quiet && siteNote) {
+        siteNote.textContent = "Enter a website such as example.com.";
+        siteNote.classList.add("warn");
+      }
+      return false;
+    }
+    var row = null;
+    for (var i = 0; i < state.global.sites.length; i++) {
+      if (state.global.sites[i].origin === origin) {
+        row = state.global.sites[i];
+        break;
+      }
+    }
+    if (row) {
+      row.mode = mode === "block" ? "block" : "allow";
+    } else {
+      if (state.global.sites.length >= 500) {
+        if (!quiet && siteNote) {
+          siteNote.textContent = "The site list is full.";
+          siteNote.classList.add("warn");
+        }
+        return false;
+      }
+      state.global.sites.push({
+        origin: origin,
+        mode: mode === "block" ? "block" : "allow"
+      });
+    }
+    if (!quiet && siteNote) {
+      siteNote.textContent = "Saved " + siteHost(origin) + ".";
+      siteNote.classList.remove("warn");
+    }
+    renderSites();
+    syncGlobalUi();
+    save();
+    syncBackground();
+    return true;
+  }
+
+  function removeSiteRule(origin) {
+    var next = state.global.sites.filter(function (site) { return site.origin !== origin; });
+    if (next.length === state.global.sites.length) return;
+    state.global.sites = next;
+    renderSites();
+    syncGlobalUi();
+    save();
+    syncBackground();
+  }
+
+  function renderSites() {
+    if (!sitesList) return;
+    while (sitesList.firstChild) sitesList.removeChild(sitesList.firstChild);
+    var rows = state.global.sites.slice().sort(function (a, b) {
+      return siteHost(a.origin).localeCompare(siteHost(b.origin));
+    });
+
+    if (sitesEmpty) sitesEmpty.hidden = rows.length > 0;
+    if (sitesReset) sitesReset.hidden = rows.length === 0;
+
+    rows.forEach(function (site) {
+      var row = document.createElement("div");
+      row.className = "site-row";
+      if (site.origin === panelSite) row.classList.add("current");
+
+      var name = document.createElement("span");
+      name.className = "site-name";
+      name.textContent = siteHost(site.origin);
+      name.title = site.origin;
+      if (site.origin === panelSite) {
+        var tag = document.createElement("small");
+        tag.textContent = "This site";
+        name.appendChild(tag);
+      }
+      row.appendChild(name);
+
+      var modes = document.createElement("div");
+      modes.className = "site-modes";
+      modes.setAttribute("role", "radiogroup");
+      modes.setAttribute("aria-label", "Effects on " + siteHost(site.origin));
+      ["allow", "block"].forEach(function (mode) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "site-mode";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", String(site.mode === mode));
+        btn.setAttribute("data-site-mode", mode);
+        btn.setAttribute("data-site-origin", site.origin);
+        btn.textContent = mode === "allow" ? "Allow" : "Block";
+        modes.appendChild(btn);
+      });
+      row.appendChild(modes);
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "site-del";
+      del.setAttribute("data-site-del", site.origin);
+      del.setAttribute("aria-label", "Remove rule for " + siteHost(site.origin));
+      del.innerHTML = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>";
+      row.appendChild(del);
+
+      sitesList.appendChild(row);
+    });
   }
 
   themes.addEventListener("click", function (e) {
@@ -1762,12 +2139,81 @@
     setAdv(advBody.hidden);
   });
 
+  globalFont.addEventListener("click", function () { setGlobalEffect("font"); });
+  globalCursor.addEventListener("click", function () { setGlobalEffect("cursor"); });
+  globalOneko.addEventListener("click", function () { setGlobalEffect("oneko"); });
+
+  globalGrant.addEventListener("click", function () {
+    if (globalBusy) return;
+    globalBusy = true;
+    syncGlobalUi();
+    requestAllSites().then(function (granted) {
+      globalBusy = false;
+      globalPermission = granted;
+      syncGlobalUi();
+      if (granted) syncBackground();
+    });
+  });
+
+  function openSitesPanel() {
+    if (siteNote) {
+      siteNote.textContent = "Rules are stored by site origin.";
+      siteNote.classList.remove("warn");
+    }
+    if (siteInput) siteInput.value = panelSite ? siteHost(panelSite) : "";
+    renderSites();
+    openSub("sitesPanel");
+  }
+
+  sitesBtn.addEventListener("click", openSitesPanel);
+
+  siteNow.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-site-now]");
+    if (!btn || !panelSite) return;
+    addSiteRule(panelSite, btn.dataset.siteNow === "block" ? "block" : "allow", false);
+  });
+
+  siteForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var value = siteInput ? siteInput.value : "";
+    if (addSiteRule(value, "allow", false) && siteInput) {
+      siteInput.value = "";
+      siteInput.focus();
+    }
+  });
+
+  sitesList.addEventListener("click", function (e) {
+    var modeBtn = e.target.closest("[data-site-mode]");
+    if (modeBtn) {
+      addSiteRule(modeBtn.dataset.siteOrigin, modeBtn.dataset.siteMode, false);
+      return;
+    }
+    var del = e.target.closest("[data-site-del]");
+    if (del) removeSiteRule(del.dataset.siteDel);
+  });
+
+  sitesReset.addEventListener("click", function () { askReset("sites"); });
+
+  if (typeof chrome !== "undefined" && chrome.permissions) {
+    if (chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(refreshPermission);
+    if (chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(refreshPermission);
+  }
+
+  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+      if (!message || message.type !== "lt-open-panel") return;
+      if (panelEmbed) return;
+      openGlobalPanel();
+      sendResponse({ ok: true });
+    });
+  }
+
   imagePick.addEventListener("click", function () { pickFile("image"); });
   videoPick.addEventListener("click", function () { pickFile("video"); });
   fileInput.addEventListener("change", onFileChosen);
 
   handle.addEventListener("click", togglePanel);
-  closeBtn.addEventListener("click", closePanel);
+  closeBtn.addEventListener("click", dismissPanel);
 
   document.addEventListener("pointerdown", function (e) {
     if (posMode) return;
@@ -1779,7 +2225,7 @@
     }
     if (!panelOpen) return;
     if (panel.contains(e.target)) return;
-    closePanel();
+    dismissPanel();
   });
 
   var closerButtons = document.querySelectorAll("[data-close-sub]");
@@ -2441,6 +2887,7 @@
 
   function resetText() {
     state.font = clone(DEFAULTS.font);
+    if (state.global) state.global.font = false;
     clearAsset("font");
     applyFont();
     paintAssetUi();
@@ -2449,6 +2896,7 @@
 
   function resetCursor() {
     state.cursor = clone(DEFAULTS.cursor);
+    if (state.global) state.global.cursor = false;
     clearAsset("cursor");
     applyCursor();
     paintAssetUi();
@@ -2517,6 +2965,7 @@
     search: { text: "This resets the search bar width, blur, opacity, style and colours." },
     text: { text: "This removes the custom font and goes back to the system font." },
     cursor: { text: "This removes the custom cursor and goes back to the system cursor." },
+    sites: { text: "This clears every site rule. The Everywhere switches stay as they are." },
     all: {
       text: "This resets every setting and removes every custom file.",
       warn: "This cannot be reverted. Your authenticator and its key are kept.",
@@ -2532,6 +2981,13 @@
     else if (kind === "search") resetSearch();
     else if (kind === "text") resetText();
     else if (kind === "cursor") resetCursor();
+    else if (kind === "sites") {
+      state.global.sites = [];
+      renderSites();
+      syncGlobalUi();
+      save();
+      syncBackground();
+    }
     else if (kind === "all") resetEverything();
   }
 
@@ -2559,13 +3015,20 @@
     applyDim();
     applySearch();
     motionBtn.setAttribute("aria-checked", String(state.motion));
-    applyScene();
-    applyClock();
-    applyCat();
-    applyFont();
-    applyCursor();
+    if (panelEmbed) {
+      syncClockUi();
+      syncCatUi();
+    } else {
+      applyScene();
+      applyClock();
+      applyCat();
+      applyFont();
+      applyCursor();
+    }
     applyKeybind();
     paintAssetUi();
+    syncGlobalUi();
+    if (tutorialShow) tutorialShow.disabled = panelEmbed;
     if (cursorAnimated) cursorAnimated.checked = state.cursor.animated;
     refreshAdv();
   }
@@ -2759,10 +3222,11 @@
       }
       else if (posMode) endClockPos();
       else if (openSubId) closeSub();
-      else if (panelOpen) closePanel();
+      else if (panelOpen) dismissPanel();
       else if (document.activeElement === input) input.blur();
       return;
     }
+    if (panelEmbed) return;
     var combo = keyFromEvent(e);
     if (combo && combo === state.keybind) {
       e.preventDefault();
@@ -2860,20 +3324,26 @@
     normalizeState();
     registerFont();
     applyAll();
-    window.setInterval(tickClock, 1000);
+    renderSites();
+    refreshPermission();
+    if (!panelEmbed) window.setInterval(tickClock, 1000);
     root.classList.add("lt-ready");
     booted = true;
     flushReady();
     notify();
-    if (!state.tutorialSeen) openTutorial();
+    if (panelMode) window.setTimeout(openPanel, 30);
+    else if (!state.tutorialSeen) openTutorial();
     watchStorage();
   }).catch(function () {
     normalizeState();
     applyAll();
+    renderSites();
+    refreshPermission();
     root.classList.add("lt-ready");
     booted = true;
     flushReady();
     notify();
+    if (panelMode) window.setTimeout(openPanel, 30);
     watchStorage();
   });
 })();

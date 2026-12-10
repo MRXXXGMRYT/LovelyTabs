@@ -1,8 +1,8 @@
 # LovelyTabs
 
-**v1.5.1**
+**v1.5.3**
 
-A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, a clock, a small cat that walks around the page, and an authenticator for your two-factor codes.
+A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, a clock, a small cat that walks around the page, and an authenticator for your two-factor codes. The toolbar button opens a compact Everywhere panel over any website, and your font, cursor and cat can optionally follow you across the web.
 
 No build tools. No account. No tracking. You download the folder, point Chrome at it, and it works.
 
@@ -31,6 +31,21 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 
 ---
 
+## What's new in 1.5.3
+
+- **Fish treats** — the cat's treat is now the fish from the sprite art, in two colour variants. Each drop picks a variant and an angle at random, so it looks different every time.
+- **Everywhere stylesheet refresh** — updating LovelyTabs now refreshes the injected Everywhere stylesheet and repairs open tabs instead of serving a cached copy, so new cursor and cat styles appear after an update.
+
+## What's new in 1.5.2
+
+- **Everywhere in the toolbar** — click the LovelyTabs toolbar icon and a compact Everywhere panel slides over the page you are on. It shows only the global switches, site rules and the authenticator. If Chrome will not let a page be modified (`chrome://` pages, the Chrome Web Store, the PDF viewer), the same panel opens on a LovelyTabs tab instead.
+- **Everywhere effects** — independent **Custom font**, **Custom cursor** and **Oneko** switches for other websites, all off by default. They reuse the font file, cursor file, cat coat and cat options from the new tab; the new-tab settings stay independent.
+- **Optional all-sites access** — installing still asks for no broad warning. Chrome asks for access the first time you turn on an Everywhere switch. If you say no, nothing runs, and a **Grant access to all sites** button appears so you can allow it later; an Allow rule also waits for that grant.
+- **Site rules** — add, change or remove rules for individual sites. **Allow** turns all three effects on for that site even when the master switches are off; **Block** turns all three off even when they are on. Up to 500 sites, stored by origin.
+- **Oneko away from home** — on sites with no LovelyTabs search bar there is no bar to nap on, so the cat curls up where it is. Cursor and cat effects run in the top frame only.
+- **Two clear homes** — the new tab keeps its own settings and no Everywhere section. The toolbar panel keeps the Everywhere controls and the authenticator, with no new-tab settings in the way.
+- **Skipped pages** — `chrome://` pages, the Chrome Web Store and the PDF viewer are never touched. Font effects also need a normal `http` or `https` page.
+
 ## What's new in 1.5.1
 
 - **CRX in the release ZIP** — the download now contains the signed `lovelytabs.crx` next to the unpacked folder, plus a CRX install guide below. The private `.pem` key is not included and is not needed.
@@ -58,15 +73,15 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 
 ## Is it safe?
 
-Fair question for anything you install by hand. The signed `lovelytabs.crx` was scanned by **VirusTotal**, which runs it past 59 different antivirus engines at once:
+Fair question for anything you install by hand. The signed **LovelyTabs 1.5.1** build was scanned by **VirusTotal**, which runs it past 59 different antivirus engines at once:
 
-![VirusTotal report for lovelytabs.crx: 0 of 59 security vendors flagged it as malicious](docs/07-virustotal.png)
+![VirusTotal report for the 1.5.1 lovelytabs.crx: 0 of 59 security vendors flagged it as malicious](docs/07-virustotal.png)
 
 **0 of 59 engines flagged it as malicious.** You do not have to take a screenshot's word for it — open the report yourself:
 
 **[VirusTotal report for `lovelytabs.crx` →](https://www.virustotal.com/gui/file/4d9dda6ae14a3756147aa126ed6747c2e759512d1edae8ebb2961000ce3d0ecc)**
 
-The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX with a fresh timestamp when it packs it, so every build has its own SHA-256; the report covers the 1.5.1 code, not one exact download checksum.
+The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX with a fresh timestamp when it packs it, so every build has its own SHA-256; the report covers the 1.5.1 code, not one exact download checksum. **1.5.3 has not been separately scanned.** Its changes are the fish treat art and the Everywhere stylesheet refresh fix, on top of 1.5.2's toolbar panel, optional Everywhere content scripts and site rules; all of it is plain, readable JavaScript and image files in the files listed below.
 
 > **What the scan cannot tell you.** A clean scan means no known malware signature matched on the day it was checked. It is not a promise about the future, and it says nothing about whether the code does what it claims. For that, the whole extension is plain, readable HTML, CSS and JavaScript in a folder you can open in any text editor — there is nothing compiled, packed or hidden. The Files section below lists every file.
 
@@ -79,8 +94,10 @@ The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX w
 | **Background** | A looping video, a still picture, a solid colour or a gradient — your choice. |
 | **Search bar** | A glass pill that searches Google, with live suggestions as you type. Width, blur, opacity, colour and four styles. Can be switched off. |
 | **Clock** | A large clock you can style, colour and place anywhere on the page. |
-| **Oneko** | A sprite cat that lives on the new tab, follows your pointer, walks around the search bar, naps on top of it and can be tossed. Can be switched off. |
+| **Oneko** | A sprite cat that lives on the new tab, follows your pointer, walks around the search bar, naps on top of it and can be tossed. It can also visit other sites, if you let it. |
 | **Authenticator** | Your TOTP and HOTP codes, generated locally, behind a shield icon in the settings panel. |
+| **Everywhere panel** | The toolbar button opens the global options over any website: font, cursor, Oneko, site rules and the authenticator. |
+| **Everywhere** | Optional custom font, custom cursor and Oneko on other websites, with per-site Allow and Block rules. |
 | **Settings** | Slide-out panel: theme, bar width, animation, blur, dim, background, clock, cat, custom media, fonts, cursors, keybind. |
 | **Your own media** | Replace the background image and video with your own files. They stay on your computer. |
 | **Two themes** | Dark and light, both drawn to match the frosted glass. |
@@ -95,7 +112,7 @@ You do not need to know how to code. You need about two minutes.
 
 ### Step 1 — Download and unzip
 
-Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the **`LovelyTabs-v1.5.1.zip`** file from the **Assets** list at the bottom of the release notes.
+Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the **`LovelyTabs-v1.5.3.zip`** file from the **Assets** list at the bottom of the release notes.
 
 1. Find the ZIP in your `Downloads` folder.
 2. Right-click it → **Extract All…** → **Extract**.
@@ -147,12 +164,15 @@ The release ZIP also contains **`lovelytabs.crx`** inside the extracted `LovelyT
 
 The first time the page opens, a short tutorial points at the right edge of the screen, paints the real hover zone in red, and shows the settings keybind. Press **Got it** and the red zone disappears.
 
-Two ways in, either one works:
+Three ways in, any one works:
 
+- **The toolbar button.** Click the LovelyTabs icon in Chrome's toolbar. The Everywhere panel opens over whatever page you are on. On pages Chrome will not modify, it opens on a LovelyTabs tab instead.
 - **The right edge.** Move the pointer into the last **46 pixels** of the window, at the right edge, and hover there for **two seconds**. A small `<` handle slides out. Click it.
 - **The keybind.** `Ctrl + Shift + L` opens and closes the panel immediately. You can record a different combination in **Advance settings → Settings keybind**.
 
 Clicking anywhere outside the panel closes it. Inside a sub-panel, one outside click steps back to the main panel, and the next closes it. The panel header holds a **shield** button that opens the authenticator.
+
+> The toolbar panel holds only the Everywhere options and the authenticator. The new tab keeps its full settings panel and does not show the Everywhere section.
 
 > The tutorial can be shown again from **Advance settings → Show the settings tutorial again**.
 
@@ -215,7 +235,7 @@ Open it with the small clock icon next to the **Clock** row. The clock starts **
 
 ### Oneko
 
-Oneko lives on the new tab only and is **off by default**. Once switched on, it follows the pointer, treats the search bar as solid, and walks around it instead of through it. When the pointer sits on the bar itself, the cat parks on the bar's edge facing the pointer and picks the chase back up the moment the pointer leaves.
+Oneko lives on the new tab and is **off by default**. Once switched on, it follows the pointer, treats the search bar as solid, and walks around it instead of through it. When the pointer sits on the bar itself, the cat parks on the bar's edge facing the pointer and picks the chase back up the moment the pointer leaves. An optional **Everywhere → Oneko** switch puts the same cat on other websites; see [Everywhere](#everywhere).
 
 | Control | What it does |
 |---|---|
@@ -255,6 +275,35 @@ The modes form a ladder: lazy, balanced, playful.
 **Search bar top** anchors the nap spot to the bar's left corner and scales with the bar: the strip is a quarter of the bar's width, capped at 150px, inset from the bar's end by a third of its height. Widen or narrow the bar and the strip moves with it, so the cat naps in the same-looking spot at 360px or 900px. The cat picks a random point inside it, so it does not always nap in the same pixel.
 
 A custom sprite is a **PNG sheet, 8 frames by 4 rows**, 256×128 pixels. The cat scales it to the size you pick.
+
+### Everywhere
+
+Click the LovelyTabs toolbar icon to open the **Everywhere** panel. It has three independent switches, all off by default. They decide what happens on ordinary websites, beyond the new tab.
+
+| Switch | What it does |
+|---|---|
+| **Custom font** | Applies the font file loaded in Advance settings to every page you visit. |
+| **Custom cursor** | Uses the cursor file loaded in Advance settings on every page you visit. |
+| **Oneko** | Puts the cat on every page you visit, with the coat, size, opacity, tint and options from the new tab. |
+
+The first time you turn one on, Chrome asks for permission to read and change data on all websites. The extension installs without that permission and without the warning. If you decline, nothing runs; open the panel and click **Grant access to all sites** when you change your mind. An Allow rule also needs this access before it can do anything.
+
+- **Top frame only.** Font, cursor and cat are applied to the page itself, not to embedded frames.
+- **No search bar, no problem.** On a site with no LovelyTabs search bar the cat curls up where it is instead of walking to a nap strip that does not exist.
+- **Skipped pages.** Chrome's own pages (`chrome://…`), the Chrome Web Store and the PDF viewer cannot be modified. The toolbar button opens the Everywhere panel on a LovelyTabs tab there instead.
+- **Independent.** Turning on Everywhere does not change the new tab's own switches, and turning the new tab's cat off does not stop the Everywhere cat. The font and cursor switches use whichever files you loaded for the new tab.
+
+#### Site rules
+
+Open **Everywhere → Sites → Manage**. Rules are stored by site origin (`https://example.com`), not by full page address.
+
+- **Allow** turns all three effects on for that site, even if the master switches are off.
+- **Block** turns all three off for that site, even if the master switches are on.
+- A site with no rule follows the three master switches.
+- Use **This site** at the top of the list to allow or block the site you were on when you opened the panel.
+- **Clear all site rules** removes every rule but leaves the master switches alone.
+
+Up to 500 rules are kept. Font, cursor and cat all follow the same rule for a site; there are no per-effect site rules.
 
 ### Authenticator
 
@@ -304,9 +353,9 @@ This is a convenience vault on your own machine, not a hardened password manager
 |---|---|
 | **Image / Video** | Replace the shipped background media. |
 | **Cat sprite** | Replace the cat sheet with your own 8×4 PNG. |
-| **Font** | Load a WOFF, WOFF2, TTF or OTF file and apply it to the whole page, including the clock and settings. The preview tile turns accent while a custom font is loaded. |
-| **Cursor** | Load a PNG, GIF, WebP, CUR or SVG cursor. The preview tile shows an arrow while the system cursor is in use. |
-| **Animate custom cursor** | On: the image follows the pointer as an element, so GIF and animated SVG cursors actually animate. Off: the image is used as a native CSS cursor. |
+| **Font** | Load a WOFF, WOFF2, TTF or OTF file and apply it to the whole page, including the clock and settings. The preview tile turns accent while a custom font is loaded. Turn on **Everywhere → Custom font** to use the same file on other websites. |
+| **Cursor** | Load a PNG, GIF, WebP, CUR or SVG cursor. The preview tile shows an arrow while the system cursor is in use. Turn on **Everywhere → Custom cursor** to use the same file on other websites. |
+| **Animate custom cursor** | On: the image follows the pointer as an element, so GIF and animated SVG cursors actually animate. Off: the image is used as a native CSS cursor. Applies to Everywhere too. |
 | **Settings keybind** | Click the box and press a combination. `Esc` cancels. |
 | **Show the settings tutorial again** | Reopens the first-run tutorial, including the real red edge zone. |
 
@@ -319,6 +368,7 @@ Resets:
 | **Oneko** | Coat, size, opacity, tint, behaviour, nap spot, follow area and baby. |
 | **Text** | Custom font. |
 | **Cursor** | Custom cursor file and animation setting. |
+| **Site rules** | Every Allow and Block rule. The Everywhere switches stay as they are. |
 | **Reset everything** | Every setting and every custom file. **The authenticator is kept.** |
 
 Every reset opens a custom **Are you sure?** dialog with an irreversible-action warning. **Reset everything** also confirms that the authenticator and its key are kept.
@@ -329,7 +379,8 @@ Every reset opens a custom **Are you sure?** dialog with an irreversible-action 
 
 - **No analytics, no accounts, no network calls of its own.** The extension never contacts a server you did not ask it to.
 - **Settings stay on your computer.** They live in Chrome's local storage and in the extension's own IndexedDB database.
-- **Your custom pictures, videos, fonts, cursors and cat sprites never leave your computer.** They are stored locally, not uploaded.
+- **Your custom pictures, videos, fonts, cursors and cat sprites never leave your computer.** They are stored locally, not uploaded. When an Everywhere font or cursor is active, its bytes are handed to the page's own CSS from local storage; nothing is sent to a server.
+- **Everywhere effects are opt-in and visible.** They only run after you switch one on, grant the optional all-sites access, and are not blocked by a site rule. Chrome's own pages, the Web Store and the PDF viewer are skipped.
 - **Authenticator secrets stay local.** Codes are generated in the page with the Web Crypto API. No code, secret or account name is sent anywhere.
 - **Search suggestions are sent to Google.** When you type in the search bar, the partial text is sent to `suggestqueries.google.com` to fetch the dropdown, the same way Google's own page does. Turn the search bar off and no suggestion requests are made.
 
@@ -337,11 +388,14 @@ Every reset opens a custom **Are you sure?** dialog with an irreversible-action 
 
 | Permission | Why |
 |---|---|
-| `storage` | Save your settings and the encrypted authenticator record. |
+| `storage` | Save your settings, site rules and the encrypted authenticator record. |
 | `unlimitedStorage` | Keep custom background media in IndexedDB. |
 | `https://suggestqueries.google.com/*` | Fetch the search suggestion dropdown. |
+| `scripting` | Open the Everywhere panel on the current page, apply Everywhere effects and inject the custom font CSS. |
+| `activeTab` | Lets the toolbar button work on the tab you are looking at, only after you click it. |
+| `<all_urls>` (optional) | Needed only for Everywhere effects and Allow rules. Chrome asks when you first enable one; decline and nothing runs. |
 
-There is no `tabs`, `history`, `cookies`, `scripting` or `<all_urls>` permission.
+There is no `tabs`, `history` or `cookies` permission, and no always-on all-sites access. The extension installs without the all-sites warning; the optional permission is requested at runtime and can be revoked in `chrome://extensions` at any time.
 
 ---
 
@@ -377,6 +431,12 @@ Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 
 | Problem | Fix |
 |---|---|
+| Toolbar icon opens a LovelyTabs tab instead of a panel | That page cannot be modified — Chrome's own pages, the Chrome Web Store or the PDF viewer. This is the intended fallback. |
+| Toolbar icon does nothing | Reload LovelyTabs in `chrome://extensions`, then try a normal `http` or `https` page. |
+| Everywhere switches will not turn on | Add a font or cursor file first, then click **Grant access to all sites** if Chrome asks. You can also check the extension's site access in `chrome://extensions`. |
+| Everywhere effects are missing on one site | Open **Everywhere → Sites** and check for a **Block** rule. Chrome's own pages, the Web Store and the PDF viewer are always skipped. |
+| Everywhere cat or cursor is missing inside a frame | Those effects run in the top frame only, by design. |
+| An Allow rule is not doing anything | Allow and Block need the optional all-sites access. Grant it in the Everywhere panel. |
 | New tab still shows Google | Open `chrome://extensions`, check LovelyTabs is on, then open a brand-new tab. |
 | Extension shows an error and won't load | The folder moved or was renamed. Remove it from `chrome://extensions` and load it again from its new location. |
 | New tab is blank or unstyled | The folder is gone. Chrome needs the files where you first loaded them. |
@@ -399,14 +459,18 @@ Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 | Path | What it is |
 |---|---|
 | `manifest.json` | Tells Chrome what the extension is and what it may do. |
-| `newtab.html` | The page itself. |
-| `css/style.css` | All the styling: glass, panel, clock, cat, authenticator. |
+| `newtab.html` | The page itself, reused as the toolbar Everywhere panel. |
+| `css/style.css` | All the styling: glass, panel, clock, cat, authenticator, site rules. |
+| `css/global.css` | Scoped styling for the optional Everywhere cursor and cat. |
 | `js/theme-init.js` | Applies your saved theme before the page draws, so there is no white flash. |
-| `js/app.js` | Backgrounds, media, colour picker, clock, settings, suggestions, assets, resets. |
+| `js/app.js` | Backgrounds, media, colour picker, clock, settings, suggestions, assets, resets, Everywhere controls and site rules. |
+| `js/background.js` | The service worker: toolbar button, optional permissions, Everywhere scripts and font CSS. |
+| `js/panel-inject.js` | Builds the toolbar Everywhere panel on the current page. |
+| `js/global.js` | Content script that applies the optional cursor and cat on other websites. |
 | `js/auth.js` | The authenticator: encrypted vault, TOTP/HOTP, import, export, QR scan. |
-| `js/oneko.js` | The cat. |
+| `js/oneko.js` | The cat, on the new tab and optionally on other websites. |
 | `js/qr.js` | Vendored jsQR decoder, loaded only if QR scanning needs it. |
-| `assets/` | The shipped background video, picture, icons and cat sprite sheets. |
+| `assets/` | The shipped background video, picture, icons, cat sprite sheets and fish treat images. |
 | `updates/` | The signing key pair. The private half is git-ignored. |
 | `scripts/pack.js` | Packs and signs the CRX, writes `dist/update.xml`. |
 | `scripts/update.ps1` | Pulls the latest release into an unpacked install. |
@@ -425,6 +489,7 @@ The whole thing is plain HTML, CSS and JavaScript. There is no build step and th
 - The cat pauses while the tab is hidden.
 - Custom media is stored in IndexedDB, so a large clip does not slow the page down.
 - Authenticator codes are only generated while its panel is open.
+- Everywhere scripts are registered only while a cursor, cat or Allow rule needs them, and font CSS is applied only to eligible tabs. All effects are top-frame only.
 
 ---
 

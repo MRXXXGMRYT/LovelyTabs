@@ -1756,18 +1756,25 @@ html[data-theme="light"] .oneko {
 .cat-treat {
   position: fixed;
   z-index: 6;
-  width: 30px;
-  height: 19px;
-  margin: -9.5px 0 0 -15px;
-  color: #ffb347;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
   pointer-events: none;
-  image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
   animation: treat-drop 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
   transition: opacity 200ms ease, transform 200ms ease;
 }
 
-.cat-treat svg { width: 100%; height: 100%; display: block; }
+.cat-treat img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  transform: rotate(var(--treat-rot, 0deg));
+  transform-origin: 50% 50%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
 
 .cat-treat.nom {
   opacity: 0;
@@ -2584,6 +2591,266 @@ body.lt-cursor-anim * { cursor: none !important; }
   pointer-events: none;
   transform: translate(-50%, -50%);
   will-change: left, top;
+}
+
+.switch:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.everywhere-tag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 86%, var(--txt));
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.sub-hint.warn {
+  color: #ff7b8a;
+}
+
+.site-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--glass-brd));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.site-now[hidden] { display: none; }
+
+.site-now-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.site-now-meta > span {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: var(--muted);
+}
+
+.site-now-meta b {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--txt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-modes {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--txt) 6%, transparent);
+}
+
+.site-mode {
+  min-width: 46px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.site-mode:hover { color: var(--txt); }
+
+.site-mode[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--txt);
+}
+
+.site-mode[data-site-mode="block"][aria-checked="true"],
+.site-mode[data-site-now="block"][aria-checked="true"] {
+  background: color-mix(in srgb, #e5485f 24%, transparent);
+}
+
+.site-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--txt) 5%, transparent);
+  color: var(--txt);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.site-input::placeholder { color: var(--muted); }
+
+.site-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--txt) 7%, transparent);
+}
+
+.site-add .btn {
+  flex: 0 0 auto;
+  padding: 8px 13px;
+}
+
+.sites {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.sites-empty {
+  margin: 0;
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sites-empty[hidden] { display: none; }
+
+.site-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-brd);
+  background: color-mix(in srgb, var(--txt) 4%, transparent);
+}
+
+.site-row.current {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-brd));
+}
+
+.site-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--txt);
+}
+
+.site-name small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.site-del {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.site-del:hover {
+  color: #ff7b8a;
+  background: color-mix(in srgb, #e5485f 14%, transparent);
+}
+
+.site-del svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+html:not([data-lt-panel]) .panel-only {
+  display: none !important;
+}
+
+html[data-lt-panel="embed"] body {
+  background: transparent;
+}
+
+html[data-lt-panel="embed"] .stage,
+html[data-lt-panel="embed"] .scrim,
+html[data-lt-panel="embed"] .clock,
+html[data-lt-panel="embed"] .center,
+html[data-lt-panel="embed"] .oneko,
+html[data-lt-panel="embed"] .cat-bubble,
+html[data-lt-panel="embed"] .nap-zone,
+html[data-lt-panel="embed"] .edge,
+html[data-lt-panel="embed"] .tutorial,
+html[data-lt-panel="embed"] .donebar,
+html[data-lt-panel] .tutorial,
+html[data-lt-panel] .donebar {
+  display: none !important;
+}
+
+html[data-lt-panel] .panel .nt-only,
+html[data-lt-panel] .panel .adv {
+  display: none !important;
+}
+
+html[data-lt-panel="embed"] .panel {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-left: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: none;
+}
+
+html[data-lt-panel="embed"] .panel:not(.open) {
+  visibility: hidden;
+}
+
+html[data-lt-panel="embed"] .subpanel,
+html[data-lt-panel="embed"] .auth-panel {
+  width: 100%;
+  border-left: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 @media (max-width: 560px) {

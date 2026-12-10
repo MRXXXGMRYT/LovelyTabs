@@ -1,5 +1,14 @@
 (function () {
   try {
+    var query = new URLSearchParams(window.location.search);
+    if (query.get("panel") === "1") {
+      document.documentElement.setAttribute(
+        "data-lt-panel",
+        query.get("standalone") === "1" ? "standalone" : "embed"
+      );
+    }
+  } catch (e) {}
+  try {
     var saved = JSON.parse(localStorage.getItem("sp") || "{}");
     var theme = saved && saved.theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", theme);
