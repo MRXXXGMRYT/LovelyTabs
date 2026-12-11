@@ -1,10 +1,10 @@
 # LovelyTabs
 
-**v1.5.3**
+**v1.6.0**
 
-A Chrome new-tab page that replaces the default Google page with a full-screen video or picture background, a frosted-glass search bar with live suggestions, a clock, a small cat that walks around the page, and an authenticator for your two-factor codes. The toolbar button opens a compact Everywhere panel over any website, and your font, cursor and cat can optionally follow you across the web.
+A Chrome and Firefox new-tab page that replaces the default new tab with a full-screen video or picture background, a frosted-glass search bar with live suggestions, a clock, a small cat that walks around the page, and an authenticator for your two-factor codes. The toolbar button opens a compact Everywhere panel — over the page in Chrome, in a LovelyTabs tab in Firefox — and your font, cursor and cat can optionally follow you across the web.
 
-No build tools. No account. No tracking. You download the folder, point Chrome at it, and it works.
+No build tools. No account. No tracking. You download the folder, point your browser at it, and it works.
 
 **[Download the latest release →](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)**
 
@@ -12,11 +12,14 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 
 ## Read this first
 
-> **Chrome only.**
-> This is a Chrome extension. It was built and tested on **Google Chrome on Windows** and nothing else. It may work on other Chromium browsers such as Edge, Brave or Opera, but that has not been tested and is not supported. It will **not** work on Firefox or Safari — those browsers use a different extension system.
+> **Chrome, and Firefox 140+.**
+> Built and tested on **Google Chrome 159 on Windows** and **Mozilla Firefox 161 on Windows**. Chrome is the primary target. Edge, Brave and Opera may work, but they have not been tested and are not supported. Firefox 140 or newer is supported. Safari is not supported.
 
-> **Chrome reads the folder live, every time you open a tab.**
-> Do not keep this folder in `Downloads`. Do not put it on a USB stick or in a folder you plan to clean out. If you move, rename or delete the folder after installing, the extension breaks and your new tab goes blank.
+> **Firefox installs are temporary until the add-on is signed.**
+> Firefox stable only permanently installs signed add-ons. The Firefox ZIP in each release is for **`about:debugging` → Load Temporary Add-on**, which lasts until Firefox closes. AMO signing is not set up yet. See the Firefox install steps below.
+
+> **Unpacked installs read the folder live, every time you open a tab.**
+> Do not keep this folder in `Downloads`. Do not put it on a USB stick or in a folder you plan to clean out. If you move, rename or delete the folder after installing, the extension breaks and your new tab goes blank. In Firefox the temporary add-on also loads from this folder until Firefox restarts.
 >
 > Put it somewhere permanent and boring first, for example:
 >
@@ -26,10 +29,17 @@ No build tools. No account. No tracking. You download the folder, point Chrome a
 >
 > Then install from that location and leave it there.
 
-> **This is an unpacked extension, not a store install.**
+> **The Chrome ZIP is an unpacked extension, not a store install.**
 > Chrome will show a "Developer mode" warning and may offer to turn the extension off each time it starts. That is normal for extensions that are not in the Chrome Web Store. If Chrome asks, choose **Keep**.
 
 ---
+
+## What's new in 1.6.0
+
+- **Firefox support** — LovelyTabs now runs in Firefox 140+ from the same source as the Chrome build. The new tab, search suggestions, clock, Oneko, authenticator, custom fonts and cursors, toolbar Everywhere settings (opened in a LovelyTabs tab), site rules and optional all-sites access all work. The release build rewrites Chrome's `background.service_worker` into Firefox's `background.scripts`; Chrome rejects a manifest that declares both.
+- **Smaller fish treats** — the treat is now about 45% of the cat's height instead of a fixed 32px, and it resizes live when the Oneko size slider moves. At the default 32px cat that is about 14px; at the 72px maximum it is about 32px.
+- **Separate Firefox download** — each release now includes `LovelyTabs-firefox-v1.6.0.zip` without the Chrome CRX, ready for `about:debugging` → Load Temporary Add-on.
+- **Browser-neutral permission text** — the Everywhere permission prompts now say "browser" instead of "Chrome", so they read correctly in both browsers.
 
 ## What's new in 1.5.3
 
@@ -81,7 +91,7 @@ Fair question for anything you install by hand. The signed **LovelyTabs 1.5.1** 
 
 **[VirusTotal report for `lovelytabs.crx` →](https://www.virustotal.com/gui/file/4d9dda6ae14a3756147aa126ed6747c2e759512d1edae8ebb2961000ce3d0ecc)**
 
-The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX with a fresh timestamp when it packs it, so every build has its own SHA-256; the report covers the 1.5.1 code, not one exact download checksum. **1.5.3 has not been separately scanned.** Its changes are the fish treat art and the Everywhere stylesheet refresh fix, on top of 1.5.2's toolbar panel, optional Everywhere content scripts and site rules; all of it is plain, readable JavaScript and image files in the files listed below.
+The report identifies the file as **LovelyTabs 1.5.1**. Chrome stamps each CRX with a fresh timestamp when it packs it, so every build has its own SHA-256; the report covers the 1.5.1 code, not one exact download checksum. **1.5.3 and 1.6.0 have not been separately scanned.** Their changes are the fish treat art, the smaller treat sizing, the Everywhere stylesheet refresh fix and the Firefox compatibility work, on top of 1.5.2's toolbar panel, optional Everywhere content scripts and site rules; all of it is plain, readable JavaScript and image files in the files listed below.
 
 > **What the scan cannot tell you.** A clean scan means no known malware signature matched on the day it was checked. It is not a promise about the future, and it says nothing about whether the code does what it claims. For that, the whole extension is plain, readable HTML, CSS and JavaScript in a folder you can open in any text editor — there is nothing compiled, packed or hidden. The Files section below lists every file.
 
@@ -112,18 +122,25 @@ You do not need to know how to code. You need about two minutes.
 
 ### Step 1 — Download and unzip
 
-Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the **`LovelyTabs-v1.5.3.zip`** file from the **Assets** list at the bottom of the release notes.
+Open the **[latest release](https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest)** and download the ZIP for your browser from the **Assets** list at the bottom of the release notes:
+
+| Browser | File |
+|---|---|
+| Chrome | **`LovelyTabs-v1.6.0.zip`** |
+| Firefox | **`LovelyTabs-firefox-v1.6.0.zip`** |
 
 1. Find the ZIP in your `Downloads` folder.
 2. Right-click it → **Extract All…** → **Extract**.
 3. You now have a folder called **`LovelyTabs`**.
 4. Move that folder somewhere permanent before installing — not `Downloads` (see the warning above).
 
-**Prefer git?** Run `git clone https://github.com/MRXXXGMRYT/LovelyTabs.git` and use the folder it creates.
+**Prefer git?** Run `git clone https://github.com/MRXXXGMRYT/LovelyTabs.git` and use the folder it creates for Chrome. The checkout carries Chrome's manifest; for Firefox, copy the folder and run `node scripts/firefox-manifest.js <copy>` once to rewrite the background key. The release ZIP already does this for you.
 
 Either way, the folder you install from must have `manifest.json` directly inside it — not another folder deeper.
 
-### Step 2 — Open Chrome's extension page
+### Chrome — load the folder
+
+#### Step 2 — Open Chrome's extension page
 
 Type this into Chrome's address bar and press Enter:
 
@@ -131,25 +148,25 @@ Type this into Chrome's address bar and press Enter:
 chrome://extensions
 ```
 
-### Step 3 — Turn on Developer mode
+#### Step 3 — Turn on Developer mode
 
 Flip the **Developer mode** switch in the top-right corner of that page. Three new buttons appear.
 
-### Step 4 — Load the folder
+#### Step 4 — Load the folder
 
 Click **Load unpacked**. A file picker opens. Select the **LovelyTabs** folder itself — the one with `manifest.json` inside it — and click **Select Folder**.
 
 LovelyTabs appears in the list, switched on.
 
-### Step 5 — Open a new tab
+#### Step 5 — Open a new tab
 
 Press `Ctrl + T`. That is it. The new tab is yours.
 
-> If you see the old Google page instead, make sure LovelyTabs is switched **on** in `chrome://extensions`, then open a brand-new tab. Tabs that were already open keep the old page.
+> If you see the old default page instead, make sure LovelyTabs is switched **on** in `chrome://extensions`, then open a brand-new tab. Tabs that were already open keep the old page.
 
-### Option B — Install the CRX (auto-updating)
+#### Option B — Install the CRX (auto-updating)
 
-The release ZIP also contains **`lovelytabs.crx`** inside the extracted `LovelyTabs` folder. This is the packed, signed build. It installs like an extension instead of a live folder, so Chrome can update it from future releases on its own.
+The Chrome release ZIP also contains **`lovelytabs.crx`** inside the extracted `LovelyTabs` folder. This is the packed, signed build. It installs like an extension instead of a live folder, so Chrome can update it from future releases on its own.
 
 1. Unzip the release as in **Step 1**. You should see `lovelytabs.crx` next to `manifest.json`.
 2. Open `chrome://extensions` and turn on **Developer mode**, as in **Steps 2–3**.
@@ -157,6 +174,27 @@ The release ZIP also contains **`lovelytabs.crx`** inside the extracted `LovelyT
 4. If Chrome asks, choose **Add extension**.
 
 > **CRX or unpacked?** Use the CRX if you want Chrome to update LovelyTabs automatically. Use **Load unpacked** if you want to edit the files or pull updates yourself. Installing both creates two copies of the extension — remove one first.
+
+### Firefox — temporary install
+
+Firefox stable only permanently installs signed add-ons. The Firefox ZIP is **not signed**, so it is loaded as a temporary add-on. It works normally and overrides the new tab, but Firefox forgets it when the browser closes. AMO signing is not set up yet.
+
+1. Download **`LovelyTabs-firefox-v1.6.0.zip`** and extract it. You should see `manifest.json` inside the `LovelyTabs` folder.
+2. Open this page in Firefox:
+
+   ```
+   about:debugging#/runtime/this-firefox
+   ```
+
+3. Click **Load Temporary Add-on…**.
+4. Select **`manifest.json`** inside the extracted `LovelyTabs` folder.
+5. Open a new tab. LovelyTabs is now your new tab page.
+
+> **After a Firefox restart**, open `about:debugging` and load the same `manifest.json` again. A permanent, self-updating Firefox build needs the add-on to be signed on addons.mozilla.org or self-hosted with a signed XPI.
+
+> **Firefox toolbar.** The LovelyTabs button may appear in the toolbar overflow menu (`»`). Right-click it and choose **Pin to Toolbar** if you want it beside the address bar.
+
+> **Do not install the Firefox ZIP through `about:addons`.** Firefox will reject it as unsigned. Use `about:debugging` instead.
 
 ---
 
@@ -166,13 +204,13 @@ The first time the page opens, a short tutorial points at the right edge of the 
 
 Three ways in, any one works:
 
-- **The toolbar button.** Click the LovelyTabs icon in Chrome's toolbar. The Everywhere panel opens over whatever page you are on. On pages Chrome will not modify, it opens on a LovelyTabs tab instead.
+- **The toolbar button.** Click the LovelyTabs icon in the browser toolbar. In Chrome the Everywhere panel opens over whatever page you are on; in Firefox it opens on a LovelyTabs tab. On Chrome pages the browser will not modify, it opens on a LovelyTabs tab instead.
 - **The right edge.** Move the pointer into the last **46 pixels** of the window, at the right edge, and hover there for **two seconds**. A small `<` handle slides out. Click it.
 - **The keybind.** `Ctrl + Shift + L` opens and closes the panel immediately. You can record a different combination in **Advance settings → Settings keybind**.
 
 Clicking anywhere outside the panel closes it. Inside a sub-panel, one outside click steps back to the main panel, and the next closes it. The panel header holds a **shield** button that opens the authenticator.
 
-> The toolbar panel holds only the Everywhere options and the authenticator. The new tab keeps its full settings panel and does not show the Everywhere section.
+> The toolbar panel holds only the Everywhere options and the authenticator. The new tab keeps its full settings panel and does not show the Everywhere section. Firefox opens the Everywhere panel in a LovelyTabs tab instead of drawing over the page.
 
 > The tutorial can be shown again from **Advance settings → Show the settings tutorial again**.
 
@@ -286,11 +324,11 @@ Click the LovelyTabs toolbar icon to open the **Everywhere** panel. It has three
 | **Custom cursor** | Uses the cursor file loaded in Advance settings on every page you visit. |
 | **Oneko** | Puts the cat on every page you visit, with the coat, size, opacity, tint and options from the new tab. |
 
-The first time you turn one on, Chrome asks for permission to read and change data on all websites. The extension installs without that permission and without the warning. If you decline, nothing runs; open the panel and click **Grant access to all sites** when you change your mind. An Allow rule also needs this access before it can do anything.
+The first time you turn one on, the browser asks for permission to read and change data on all websites. The extension installs without that permission and without the warning. If you decline, nothing runs; open the panel and click **Grant access to all sites** when you change your mind. An Allow rule also needs this access before it can do anything.
 
 - **Top frame only.** Font, cursor and cat are applied to the page itself, not to embedded frames.
 - **No search bar, no problem.** On a site with no LovelyTabs search bar the cat curls up where it is instead of walking to a nap strip that does not exist.
-- **Skipped pages.** Chrome's own pages (`chrome://…`), the Chrome Web Store and the PDF viewer cannot be modified. The toolbar button opens the Everywhere panel on a LovelyTabs tab there instead.
+- **Skipped pages.** Browser-internal pages (`chrome://…` in Chrome, `about:…` in Firefox), the Chrome Web Store, `addons.mozilla.org` and the PDF viewer cannot be modified. In Chrome the toolbar button opens the Everywhere panel on a LovelyTabs tab there instead; Firefox always opens the panel in a tab.
 - **Independent.** Turning on Everywhere does not change the new tab's own switches, and turning the new tab's cat off does not stop the Everywhere cat. The font and cursor switches use whichever files you loaded for the new tab.
 
 #### Site rules
@@ -331,13 +369,13 @@ Adding an account:
 
 Codes are six digits, SHA-1, the standard used by most services. TOTP entries show a progress bar for the current period. Copying an HOTP code increments its counter and saves it.
 
-**Scanning a QR code.** Click **Scan**, pick a screenshot or photo containing the QR code. Chrome's native `BarcodeDetector` is tried first; if it is unavailable, the bundled decoder handles it. Nothing is uploaded — the image is decoded in the page.
+**Scanning a QR code.** Click **Scan**, pick a screenshot or photo containing the QR code. Chrome's native `BarcodeDetector` is tried first; Firefox does not expose it, so the bundled decoder handles it there. Nothing is uploaded — the image is decoded in the page.
 
 #### Security model
 
 The authenticator is local, and the design is deliberately simple:
 
-- Secrets are stored in `chrome.storage.local` inside one **AES-GCM** encrypted record.
+- Secrets are stored in the extension's local storage (`chrome.storage.local` in Chrome, `browser.storage.local` in Firefox) inside one **AES-GCM** encrypted record.
 - The 256-bit AES key is generated on this device and kept in `localStorage` under `lt_auth_key`.
 - An optional password adds a **PBKDF2-SHA256** hash (120,000 iterations) inside the encrypted record. The password gates the UI; it does not replace the device key.
 - **Lock now** clears the decrypted accounts from memory and shows the password screen. **Erase authenticator and key** deletes the encrypted record and the device key.
@@ -345,7 +383,7 @@ The authenticator is local, and the design is deliberately simple:
 - There is **no recovery**. If you forget the password, erase the authenticator and re-import your accounts. If you clear the extension's site data, the key is gone and the vault cannot be decrypted.
 - **Exported files are plain text.** An export contains every secret in readable JSON. Move it somewhere safe and delete it when you are done.
 
-This is a convenience vault on your own machine, not a hardened password manager. Anyone who can read your Chrome profile can read the key.
+This is a convenience vault on your own machine, not a hardened password manager. Anyone who can read your browser profile can read the key.
 
 ### Advance settings
 
@@ -378,9 +416,9 @@ Every reset opens a custom **Are you sure?** dialog with an irreversible-action 
 ## Privacy
 
 - **No analytics, no accounts, no network calls of its own.** The extension never contacts a server you did not ask it to.
-- **Settings stay on your computer.** They live in Chrome's local storage and in the extension's own IndexedDB database.
+- **Settings stay on your computer.** They live in the browser's extension storage and in the extension's own IndexedDB database.
 - **Your custom pictures, videos, fonts, cursors and cat sprites never leave your computer.** They are stored locally, not uploaded. When an Everywhere font or cursor is active, its bytes are handed to the page's own CSS from local storage; nothing is sent to a server.
-- **Everywhere effects are opt-in and visible.** They only run after you switch one on, grant the optional all-sites access, and are not blocked by a site rule. Chrome's own pages, the Web Store and the PDF viewer are skipped.
+- **Everywhere effects are opt-in and visible.** They only run after you switch one on, grant the optional all-sites access, and are not blocked by a site rule. Browser-internal pages, the Web Store, `addons.mozilla.org` and the PDF viewer are skipped.
 - **Authenticator secrets stay local.** Codes are generated in the page with the Web Crypto API. No code, secret or account name is sent anywhere.
 - **Search suggestions are sent to Google.** When you type in the search bar, the partial text is sent to `suggestqueries.google.com` to fetch the dropdown, the same way Google's own page does. Turn the search bar off and no suggestion requests are made.
 
@@ -393,15 +431,15 @@ Every reset opens a custom **Are you sure?** dialog with an irreversible-action 
 | `https://suggestqueries.google.com/*` | Fetch the search suggestion dropdown. |
 | `scripting` | Open the Everywhere panel on the current page, apply Everywhere effects and inject the custom font CSS. |
 | `activeTab` | Lets the toolbar button work on the tab you are looking at, only after you click it. |
-| `<all_urls>` (optional) | Needed only for Everywhere effects and Allow rules. Chrome asks when you first enable one; decline and nothing runs. |
+| `<all_urls>` (optional) | Needed only for Everywhere effects and Allow rules. The browser asks when you first enable one; decline and nothing runs. |
 
-There is no `tabs`, `history` or `cookies` permission, and no always-on all-sites access. The extension installs without the all-sites warning; the optional permission is requested at runtime and can be revoked in `chrome://extensions` at any time.
+There is no `tabs`, `history` or `cookies` permission, and no always-on all-sites access. The extension installs without the all-sites warning; the optional permission is requested at runtime and can be revoked in `chrome://extensions` (Chrome) or `about:addons` (Firefox) at any time.
 
 ---
 
 ## Updates
 
-Updates come from GitHub and there is no switch to turn them off.
+**Chrome** updates come from GitHub and there is no switch to turn them off. **Firefox** has no update path yet: the ZIP is unsigned, loaded through `about:debugging`, and must be loaded again after Firefox closes.
 
 The manifest carries an `update_url` pointing at this repo's latest release:
 
@@ -421,7 +459,9 @@ powershell -ExecutionPolicy Bypass -File scripts/update.ps1
 
 Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 
-**Releasing.** Bump `version` in `manifest.json`, tag `v<version>`, push the tag. `.github/workflows/release.yml` checks the tag against the manifest, packs and signs the CRX with the `CRX_PRIVATE_KEY` secret, writes `update.xml`, copies `lovelytabs.crx` into the release ZIP, and attaches all three assets to the release.
+**Firefox.** The Firefox ZIP is a temporary add-on. There is no auto-update and no `update_url`. To move to a newer version, extract the new ZIP, open `about:debugging#/runtime/this-firefox`, and load its `manifest.json` again. A permanent, self-updating Firefox build needs the add-on signed on addons.mozilla.org or a signed self-hosted XPI; neither is set up yet.
+
+**Releasing.** Bump `version` in `manifest.json`, tag `v<version>`, push the tag. `.github/workflows/release.yml` checks the tag against the manifest, packs and signs the CRX with the `CRX_PRIVATE_KEY` secret, writes `update.xml`, builds the Chrome ZIP and the Firefox ZIP, rewrites the Firefox manifest to use `background.scripts`, and attaches all four assets to the release.
 
 > The signing key in `updates/key.pem` is local only and git-ignored. Losing it means a new extension ID and a fresh install. The same key has to be in the `CRX_PRIVATE_KEY` repo secret for CI.
 
@@ -431,17 +471,17 @@ Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 
 | Problem | Fix |
 |---|---|
-| Toolbar icon opens a LovelyTabs tab instead of a panel | That page cannot be modified — Chrome's own pages, the Chrome Web Store or the PDF viewer. This is the intended fallback. |
-| Toolbar icon does nothing | Reload LovelyTabs in `chrome://extensions`, then try a normal `http` or `https` page. |
-| Everywhere switches will not turn on | Add a font or cursor file first, then click **Grant access to all sites** if Chrome asks. You can also check the extension's site access in `chrome://extensions`. |
-| Everywhere effects are missing on one site | Open **Everywhere → Sites** and check for a **Block** rule. Chrome's own pages, the Web Store and the PDF viewer are always skipped. |
+| Toolbar icon opens a LovelyTabs tab instead of a panel | In Firefox this is normal: the Everywhere panel opens in a tab. In Chrome, the page cannot be modified — browser-internal pages, the Chrome Web Store, `addons.mozilla.org` or the PDF viewer. This is the intended fallback. |
+| Toolbar icon does nothing | Reload LovelyTabs in `chrome://extensions` (Chrome) or `about:debugging` (Firefox), then try a normal `http` or `https` page. |
+| Everywhere switches will not turn on | Add a font or cursor file first, then click **Grant access to all sites** if the browser asks. You can also check the extension's site access in `chrome://extensions` (Chrome) or `about:addons` (Firefox). |
+| Everywhere effects are missing on one site | Open **Everywhere → Sites** and check for a **Block** rule. Browser-internal pages, the Chrome Web Store, `addons.mozilla.org` and the PDF viewer are always skipped. |
 | Everywhere cat or cursor is missing inside a frame | Those effects run in the top frame only, by design. |
 | An Allow rule is not doing anything | Allow and Block need the optional all-sites access. Grant it in the Everywhere panel. |
-| New tab still shows Google | Open `chrome://extensions`, check LovelyTabs is on, then open a brand-new tab. |
-| Extension shows an error and won't load | The folder moved or was renamed. Remove it from `chrome://extensions` and load it again from its new location. |
-| New tab is blank or unstyled | The folder is gone. Chrome needs the files where you first loaded them. |
-| Background video is black | Chrome blocked autoplay. Click anywhere on the page once. |
-| No suggestions appear | Check the extension has permission for `suggestqueries.google.com` in `chrome://extensions`, then reload the extension. Suggestions also need an internet connection. |
+| New tab still shows the default page | Open `chrome://extensions` (Chrome) or `about:debugging` (Firefox), check LovelyTabs is on, then open a brand-new tab. |
+| Extension shows an error and won't load | The folder moved or was renamed. Remove it in the browser's extension page and load it again from its new location. |
+| New tab is blank or unstyled | The folder is gone. The browser needs the files where you first loaded them. |
+| Background video is black | The browser blocked autoplay. Click anywhere on the page once. |
+| No suggestions appear | Check the extension has permission for `suggestqueries.google.com` in the browser's extension page, then reload the extension. Suggestions also need an internet connection. |
 | Search bar vanished | The **Search bar** switch is off. Open the settings panel and turn it back on. |
 | Cat is gone | The **Oneko** switch is off, or the cat is paused mid-walk. Turn it on or press **Resume**. |
 | Cat will not nap where I put it | Set **Nap spot** to **Custom**, press **Adjust nap area**, drag the box where you want it, then press **Done**. |
@@ -450,7 +490,10 @@ Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 | Custom cursor does not move smoothly | Turn **Animate custom cursor** off to use the native cursor path, or use a smaller image. |
 | Authenticator asks for a password I forgot | There is no recovery. Open **Security**, erase the authenticator, and import your accounts again. |
 | Authenticator codes are wrong | Check the device clock. TOTP depends on the system time being correct. |
-| After an update, nothing changed | Click the reload arrow on the LovelyTabs card in `chrome://extensions`, then open a new tab. |
+| After an update, nothing changed | Click the reload arrow on the LovelyTabs card in `chrome://extensions`, or load the add-on again in `about:debugging` on Firefox, then open a new tab. |
+| Firefox forgets LovelyTabs after a restart | Expected for an unsigned add-on. Open `about:debugging#/runtime/this-firefox` and load `manifest.json` again. |
+| Firefox rejects the ZIP in `about:addons` | The ZIP is unsigned. Use `about:debugging` → **Load Temporary Add-on…** instead. |
+| Firefox toolbar icon is missing | It may be in the overflow menu (`»`). Right-click it and choose **Pin to Toolbar**. |
 
 ---
 
@@ -458,26 +501,28 @@ Then press reload on `chrome://extensions`. `-Pack` also rebuilds the CRX.
 
 | Path | What it is |
 |---|---|
-| `manifest.json` | Tells Chrome what the extension is and what it may do. |
+| `manifest.json` | Tells Chrome and Firefox what the extension is and what it may do. |
 | `newtab.html` | The page itself, reused as the toolbar Everywhere panel. |
 | `css/style.css` | All the styling: glass, panel, clock, cat, authenticator, site rules. |
 | `css/global.css` | Scoped styling for the optional Everywhere cursor and cat. |
 | `js/theme-init.js` | Applies your saved theme before the page draws, so there is no white flash. |
 | `js/app.js` | Backgrounds, media, colour picker, clock, settings, suggestions, assets, resets, Everywhere controls and site rules. |
-| `js/background.js` | The service worker: toolbar button, optional permissions, Everywhere scripts and font CSS. |
-| `js/panel-inject.js` | Builds the toolbar Everywhere panel on the current page. |
+| `js/background.js` | The background script: service worker in Chrome, background page script in Firefox. Handles the toolbar button, optional permissions, Everywhere scripts and font CSS. |
+| `js/panel-inject.js` | Builds the Chrome toolbar Everywhere panel on the current page. Firefox opens the panel in a tab instead. |
 | `js/global.js` | Content script that applies the optional cursor and cat on other websites. |
 | `js/auth.js` | The authenticator: encrypted vault, TOTP/HOTP, import, export, QR scan. |
 | `js/oneko.js` | The cat, on the new tab and optionally on other websites. |
 | `js/qr.js` | Vendored jsQR decoder, loaded only if QR scanning needs it. |
 | `assets/` | The shipped background video, picture, icons, cat sprite sheets and fish treat images. |
 | `updates/` | The signing key pair. The private half is git-ignored. |
-| `scripts/pack.js` | Packs and signs the CRX, writes `dist/update.xml`. |
+| `scripts/pack.js` | Packs and signs the Chrome CRX, writes `dist/update.xml`. |
+| `scripts/firefox-manifest.js` | Rewrites the copy in the Firefox ZIP to use `background.scripts` and drops Chrome's `update_url`. |
 | `scripts/update.ps1` | Pulls the latest release into an unpacked install. |
+| `.github/workflows/release.yml` | Builds the Chrome ZIP and Firefox ZIP, publishes the release assets. |
 | `docs/` | Screenshots from v1.4.0, kept for reference. |
 | `LICENSE` | MIT, plus third-party notices for jsQR and Lucide. |
 
-The whole thing is plain HTML, CSS and JavaScript. There is no build step and there are no dependencies — what is in the folder is what runs. `scripts/pack.js` uses only Node's standard library plus the Chrome binary already on the machine.
+The whole thing is plain HTML, CSS and JavaScript. There is no build step and there are no dependencies — what is in the folder is what runs. `scripts/pack.js` uses only Node's standard library plus the Chrome binary already on the machine. The Firefox ZIP is the same folder without the CRX, zipped by the release workflow.
 
 ---
 
@@ -499,7 +544,7 @@ Background art and video are bundled for the demo. Replace them with anything yo
 
 The QR fallback is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache-2.0. Some inline icon geometry follows [Lucide](https://lucide.dev), ISC.
 
-Built for Chrome, tested on Chrome, on Windows.
+Built for Chrome and Firefox, tested on Chrome 159 and Firefox 161 on Windows.
 
 ---
 

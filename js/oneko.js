@@ -186,6 +186,10 @@
     return Math.max(12, Math.round(size() * 0.58));
   }
 
+  function treatSize() {
+    return Math.max(8, Math.round(size() * 0.45));
+  }
+
   function barRect() {
     if (isGlobal()) return null;
     var box = document.querySelector(".searchbox");
@@ -255,6 +259,7 @@
     el.style.backgroundSize = (s * 8) + "px " + (s * 4) + "px";
     el.style.setProperty("--oneko-alpha", c ? String(clamp(c.opacity / 100, 0.1, 1)) : "1");
     el.style.setProperty("--oneko-tint", (c ? c.tint : 0) + "deg");
+    if (treatEl) treatEl.style.setProperty("--treat-size", treatSize() + "px");
     setSprite(spriteName, spriteFrame);
   }
 
@@ -1190,6 +1195,7 @@
     var node = document.createElement("span");
     node.className = "cat-treat";
     node.setAttribute("aria-hidden", "true");
+    node.style.setProperty("--treat-size", treatSize() + "px");
     var img = document.createElement("img");
     var variant = Math.random() < 0.5 ? 1 : 2;
     var angle = Math.floor(Math.random() * 360) - 180;

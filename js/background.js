@@ -1,6 +1,11 @@
 (function () {
   "use strict";
 
+  var isFirefox = typeof browser !== "undefined" && Boolean(
+    browser && browser.runtime && typeof browser.runtime.getBrowserInfo === "function"
+  );
+  var api = isFirefox ? browser : chrome;
+
   var PANEL_URL = "newtab.html?panel=1&standalone=1";
   var SCRIPT_ID = "lt-global-effects";
   var CSS_REV_KEY = "ltGlobalCssRev";
@@ -113,7 +118,7 @@
   }
 
   function getState() {
-    return chrome.storage.local.get(null).then(function (state) {
+    return api.storage.local.get(null).then(function (state) {
       return state && typeof state === "object" ? state : {};
     }).catch(function () {
       return {};
@@ -121,13 +126,13 @@
   }
 
   function hasAllSites() {
-    return chrome.permissions.contains({ origins: ["<all_urls>"] }).catch(function () {
+    return api.permissions.contains({ origins: ["<all_urls>"] }).catch(function () {
       return false;
     });
   }
 
   function openStandalone() {
-    chrome.tabs.create({ url: chrome.runtime.getURL(PANEL_URL) }).catch(function () { });
+    api.tabs.create({ url: api.runtime.getURL(PANEL_URL) }).catch(function () { });
   }
 
   function openMediaDb() {
@@ -297,7 +302,7 @@
   }
 
   function readFontSession() {
-    return chrome.storage.session.get(FONT_SESSION_KEY).then(function (data) {
+    return api.storage.session.get(FONT_SESSION_KEY).then(function (data) {
       var value = data && data[FONT_SESSION_KEY];
       return {
         rev: value && typeof value.rev === "string" ? value.rev : "",
@@ -311,11 +316,11 @@
   }
 
   function writeFontSession(value) {
-    return chrome.storage.session.set({ [FONT_SESSION_KEY]: value }).catch(function () { });
+    return api.storage.session.set({ [FONT_SESSION_KEY]: value }).catch(function () { });
   }
 
   function insertFont(tabId, css) {
-    return chrome.scripting.insertCSS({
+    return api.scripting.insertCSS({
       target: { tabId: tabId, allFrames: false },
       css: css,
       origin: "USER"
@@ -328,7 +333,7 @@
 
   function removeFont(tabId, css) {
     if (!css) return Promise.resolve();
-    return chrome.scripting.removeCSS({
+    return api.scripting.removeCSS({
       target: { tabId: tabId, allFrames: false },
       css: css,
       origin: "USER"
@@ -372,7 +377,7 @@
           if (!nextCss) {
             return writeFontSession(session);
           }
-          return chrome.tabs.query({}).then(function (tabs) {
+          return api.tabs.query({}).then(function (tabs) {
             var globalState = normalizeGlobal(state.global);
             var eligible = [];
             for (var i = 0; i < tabs.length; i++) {
@@ -433,8 +438,8 @@
   }
 
   function readCssRev() {
-    if (!chrome.storage || !chrome.storage.session) return Promise.resolve("");
-    return chrome.storage.session.get(CSS_REV_KEY).then(function (value) {
+    if (!api.storage || !api.storage.session) return Promise.resolve("");
+    return api.storage.session.get(CSS_REV_KEY).then(function (value) {
       return value && typeof value[CSS_REV_KEY] === "string" ? value[CSS_REV_KEY] : "";
     }).catch(function () {
       return "";
@@ -443,7 +448,7 @@
 
   function cssRev() {
     if (!cssRevPromise) {
-      cssRevPromise = fetch(chrome.runtime.getURL("css/global.css")).then(function (res) {
+      cssRevPromise = fetch(api.runtime.getURL("css/global.css")).then(function (res) {
         return res.text();
       }).then(function (text) {
         if (!text) throw new Error("empty css");
@@ -455,7 +460,7 @@
         return text.length + "-" + hash.toString(36);
       }).catch(function () {
         cssRevPromise = null;
-        return "v" + chrome.runtime.getManifest().version;
+        return "v" + api.runtime.getManifest().version;
       });
     }
     return cssRevPromise;
@@ -481,7 +486,7 @@
       });
       var needsScripts = globalState.cursor || globalState.oneko || hasAllow;
       if (!granted || !needsScripts) {
-        return chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { }).then(function () {
+        return api.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { }).then(function () {
           return false;
         });
       }
@@ -496,7 +501,7 @@
         });
       }
       if (!matches.length) {
-        return chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { }).then(function () {
+        return api.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { }).then(function () {
           return false;
         });
       }
@@ -513,21 +518,21 @@
       return Promise.all([cssRev(), readCssRev()]).then(function (revs) {
         var rev = revs[0];
         var stale = Boolean(rev) && revs[1] !== rev;
-        return chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID] }).then(function (existing) {
+        return api.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID] }).then(function (existing) {
           if (existing && existing.length && !stale) {
-            return chrome.scripting.updateContentScripts([registration]).then(function () {
+            return api.scripting.updateContentScripts([registration]).then(function () {
               return false;
             });
           }
           var chain = Promise.resolve();
           if (existing && existing.length) {
-            chain = chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { });
+            chain = api.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { });
           }
           return chain.then(function () {
-            return chrome.scripting.registerContentScripts([registration]);
+            return api.scripting.registerContentScripts([registration]);
           }).then(function () {
             if (!rev) return true;
-            return chrome.storage.session.set({ [CSS_REV_KEY]: rev }).catch(function () { }).then(function () {
+            return api.storage.session.set({ [CSS_REV_KEY]: rev }).catch(function () { }).then(function () {
               return true;
             });
           });
@@ -541,7 +546,7 @@
   }
 
   function pingTab(tabId) {
-    return chrome.tabs.sendMessage(tabId, { type: "lt-global:ping" }).then(function (res) {
+    return api.tabs.sendMessage(tabId, { type: "lt-global:ping" }).then(function (res) {
       return Boolean(res && res.ok);
     }).catch(function () {
       return false;
@@ -549,11 +554,11 @@
   }
 
   function injectGlobal(tabId) {
-    return chrome.scripting.insertCSS({
+    return api.scripting.insertCSS({
       target: { tabId: tabId, allFrames: false },
       files: ["css/global.css"]
     }).catch(function () { }).then(function () {
-      return chrome.scripting.executeScript({
+      return api.scripting.executeScript({
         target: { tabId: tabId, allFrames: false },
         files: ["js/global.js", "js/oneko.js"]
       });
@@ -567,7 +572,7 @@
       var globalState = normalizeGlobal(state.global);
       var hasCursorAsset = Boolean(state.assets && state.assets.cursor);
       var jobs = [];
-      return chrome.tabs.query({}).then(function (tabs) {
+      return api.tabs.query({}).then(function (tabs) {
         tabs.forEach(function (tab) {
           if (!tab.id) return;
           var origin = originOf(tab.url);
@@ -576,7 +581,7 @@
           var needs = Boolean((effects.cursor && hasCursorAsset) || effects.oneko);
           jobs.push(pingTab(tab.id).then(function (alive) {
             if (alive) {
-              return chrome.tabs.sendMessage(tab.id, { type: "lt-global:update" }).catch(function () { });
+              return api.tabs.sendMessage(tab.id, { type: "lt-global:update" }).catch(function () { });
             }
             if (!needs || !granted) return;
             return injectGlobal(tab.id);
@@ -631,7 +636,7 @@
           cursor: { custom: Boolean(cursor.custom), animated: cursor.animated !== false },
           cursorUrl: assets[0] || "",
           catSprite: assets[1] || "",
-          skinBase: chrome.runtime.getURL("assets/oneko/")
+          skinBase: api.runtime.getURL("assets/oneko/")
         };
       });
     }).catch(function () {
@@ -640,29 +645,36 @@
   }
 
   function openPanelInTab(tab) {
+    if (isFirefox) {
+      openStandalone();
+      return;
+    }
     if (!tab || !tab.id) {
       openStandalone();
       return;
     }
     var tabId = tab.id;
-    chrome.tabs.sendMessage(tabId, { type: "lt-open-panel" }, function (response) {
-      if (!chrome.runtime.lastError && response && response.ok) return;
+    function fallback() {
       if (!isWebUrl(tab.url) || isWebStore(tab.url)) {
         openStandalone();
         return;
       }
-      chrome.scripting.executeScript({
+      api.scripting.executeScript({
         target: { tabId: tabId, allFrames: false },
         files: ["js/panel-inject.js"]
       }).catch(function () {
         openStandalone();
       });
-    });
+    }
+    api.tabs.sendMessage(tabId, { type: "lt-open-panel" }).then(function (response) {
+      if (response && response.ok) return;
+      fallback();
+    }).catch(fallback);
   }
 
-  chrome.action.onClicked.addListener(openPanelInTab);
+  api.action.onClicked.addListener(openPanelInTab);
 
-  chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+  api.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (!message || typeof message !== "object") return;
     if (message.type === "lt-global:config") {
       var site = originOf(sender && (sender.url || (sender.tab && sender.tab.url)));
@@ -694,25 +706,25 @@
     return;
   });
 
-  chrome.storage.onChanged.addListener(function (changes, area) {
+  api.storage.onChanged.addListener(function (changes, area) {
     if (area !== "local") return;
     if (!changes.global && !changes.assets && !changes.cat && !changes.cursor) return;
     scheduleSync(true);
   });
 
-  chrome.permissions.onAdded.addListener(function () {
+  api.permissions.onAdded.addListener(function () {
     scheduleSync(true);
   });
 
-  chrome.permissions.onRemoved.addListener(function () {
+  api.permissions.onRemoved.addListener(function () {
     syncOpenTabs().then(function () {
-      return chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { });
+      return api.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }).catch(function () { });
     }).then(function () {
       syncFonts();
     }).catch(function () { });
   });
 
-  chrome.tabs.onUpdated.addListener(function (tabId, info) {
+  api.tabs.onUpdated.addListener(function (tabId, info) {
     if (info.status === "loading" && info.url) {
       readFontSession().then(function (session) {
         if (session.tabs.indexOf(tabId) < 0) return;
@@ -723,7 +735,7 @@
     if (info.status === "complete") scheduleSync(true);
   });
 
-  chrome.tabs.onRemoved.addListener(function (tabId) {
+  api.tabs.onRemoved.addListener(function (tabId) {
     readFontSession().then(function (session) {
       if (session.tabs.indexOf(tabId) < 0) return;
       session.tabs = session.tabs.filter(function (id) { return id !== tabId; });
@@ -731,20 +743,22 @@
     }).catch(function () { });
   });
 
-  chrome.tabs.onReplaced.addListener(function (addedTabId, removedTabId) {
-    readFontSession().then(function (session) {
-      if (session.tabs.indexOf(removedTabId) < 0) return;
-      session.tabs = session.tabs.filter(function (id) { return id !== removedTabId; });
-      return writeFontSession(session);
-    }).catch(function () { });
-    scheduleSync(true);
-  });
+  if (api.tabs.onReplaced) {
+    api.tabs.onReplaced.addListener(function (addedTabId, removedTabId) {
+      readFontSession().then(function (session) {
+        if (session.tabs.indexOf(removedTabId) < 0) return;
+        session.tabs = session.tabs.filter(function (id) { return id !== removedTabId; });
+        return writeFontSession(session);
+      }).catch(function () { });
+      scheduleSync(true);
+    });
+  }
 
-  chrome.runtime.onInstalled.addListener(function () {
+  api.runtime.onInstalled.addListener(function () {
     bootstrap(true);
   });
 
-  chrome.runtime.onStartup.addListener(function () {
+  api.runtime.onStartup.addListener(function () {
     bootstrap(true);
   });
 

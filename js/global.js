@@ -202,9 +202,9 @@
   }
 
   function loadConfig() {
+    var api = typeof browser !== "undefined" && browser && browser.runtime ? browser : chrome;
     try {
-      chrome.runtime.sendMessage({ type: "lt-global:config" }, function (config) {
-        if (chrome.runtime.lastError) return;
+      api.runtime.sendMessage({ type: "lt-global:config" }).then(function (config) {
         if (!config) {
           if (configAttempts < 4) {
             configAttempts += 1;
@@ -214,7 +214,7 @@
         }
         configAttempts = 0;
         applyConfig(config);
-      });
+      }, function () { });
     } catch (e) { }
   }
 

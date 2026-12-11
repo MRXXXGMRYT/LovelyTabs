@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LovelyTabs",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "Glass search, video or still background, clock, authenticator, custom fonts and cursors, plus a cat that lives on the page.",
   "update_url": "https://github.com/MRXXXGMRYT/LovelyTabs/releases/latest/download/update.xml",
   "chrome_url_overrides": {
@@ -18,6 +18,18 @@
   },
   "background": {
     "service_worker": "js/background.js"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "lovelytabs@mrxxxgmryt.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
   },
   "permissions": ["storage", "unlimitedStorage", "scripting", "activeTab"],
   "optional_host_permissions": ["<all_urls>"],

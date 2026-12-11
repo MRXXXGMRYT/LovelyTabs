@@ -306,7 +306,19 @@
 
   var pickerTarget = "bg";
 
+  function extApi() {
+    if (typeof browser !== "undefined" && browser && browser.runtime) return browser;
+    return typeof chrome !== "undefined" && chrome && chrome.runtime ? chrome : null;
+  }
+
+  function extApiUsesPromises() {
+    return typeof browser !== "undefined" && Boolean(browser && browser.runtime);
+  }
+
   function chromeStore() {
+    if (typeof browser !== "undefined" && browser.storage && browser.storage.local) {
+      return browser.storage.local;
+    }
     return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local
       ? chrome.storage.local
       : null;
@@ -1647,30 +1659,46 @@
   }
 
   function requestAllSites() {
-    return new Promise(function (resolve) {
-      if (typeof chrome === "undefined" || !chrome.permissions || !chrome.permissions.request) {
-        resolve(false);
-        return;
-      }
-      try {
-        chrome.permissions.request({ origins: ["<all_urls>"] }, function (granted) {
-          resolve(!chrome.runtime.lastError && Boolean(granted));
+    var api = extApi();
+    if (!api || !api.permissions || !api.permissions.request) return Promise.resolve(false);
+    try {
+      if (extApiUsesPromises()) {
+        return api.permissions.request({ origins: ["<all_urls>"] }).then(function (granted) {
+          return Boolean(granted);
+        }, function () {
+          return false;
         });
-      } catch (e) {
-        resolve(false);
       }
-    });
+      return new Promise(function (resolve) {
+        api.permissions.request({ origins: ["<all_urls>"] }, function (granted) {
+          resolve(!api.runtime.lastError && Boolean(granted));
+        });
+      });
+    } catch (e) {
+      return Promise.resolve(false);
+    }
   }
 
   function refreshPermission() {
-    if (typeof chrome === "undefined" || !chrome.permissions || !chrome.permissions.contains) {
+    var api = extApi();
+    if (!api || !api.permissions || !api.permissions.contains) {
       globalPermission = false;
       syncGlobalUi();
       return;
     }
+    if (extApiUsesPromises()) {
+      api.permissions.contains({ origins: ["<all_urls>"] }).then(function (granted) {
+        globalPermission = Boolean(granted);
+        syncGlobalUi();
+      }, function () {
+        globalPermission = false;
+        syncGlobalUi();
+      });
+      return;
+    }
     try {
-      chrome.permissions.contains({ origins: ["<all_urls>"] }, function (granted) {
-        if (chrome.runtime.lastError) granted = false;
+      api.permissions.contains({ origins: ["<all_urls>"] }, function (granted) {
+        if (api.runtime.lastError) granted = false;
         globalPermission = Boolean(granted);
         syncGlobalUi();
       });
@@ -1681,10 +1709,15 @@
   }
 
   function syncBackground() {
-    if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.sendMessage) return;
+    var api = extApi();
+    if (!api || !api.runtime || !api.runtime.sendMessage) return;
     try {
-      chrome.runtime.sendMessage({ type: "lt-sync" }, function () {
-        if (chrome.runtime.lastError) { /* background asleep */ }
+      if (extApiUsesPromises()) {
+        api.runtime.sendMessage({ type: "lt-sync" }).catch(function () { });
+        return;
+      }
+      api.runtime.sendMessage({ type: "lt-sync" }, function () {
+        if (api.runtime.lastError) { /* background asleep */ }
       });
     } catch (e) { }
   }
@@ -1765,13 +1798,13 @@
     var needAccess = globalHasAny() || allowRules;
     if (globalHint) {
       if (globalBusy) {
-        globalHint.textContent = "Waiting for Chrome\u2026";
+        globalHint.textContent = "Waiting for the browser\u2026";
       } else if (globalPermission === null) {
         globalHint.textContent = "Checking site access\u2026";
       } else if (!globalPermission) {
         globalHint.textContent = needAccess
           ? "Access to all sites is off, so nothing runs yet."
-          : "Chrome asks for access the first time you turn one on.";
+          : "The browser asks for access the first time you turn one on.";
       } else {
         globalHint.textContent = "Effects follow these switches and the site rules below.";
       }
@@ -1806,7 +1839,7 @@
       globalPermission = granted;
       if (!granted) {
         syncGlobalUi();
-        if (globalHint) globalHint.textContent = "Chrome did not grant access, so nothing was turned on.";
+        if (globalHint) globalHint.textContent = "The browser did not grant access, so nothing was turned on.";
         return;
       }
       state.global[key] = true;
@@ -2194,13 +2227,14 @@
 
   sitesReset.addEventListener("click", function () { askReset("sites"); });
 
-  if (typeof chrome !== "undefined" && chrome.permissions) {
-    if (chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(refreshPermission);
-    if (chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(refreshPermission);
+  var eventApi = extApi();
+  if (eventApi && eventApi.permissions) {
+    if (eventApi.permissions.onAdded) eventApi.permissions.onAdded.addListener(refreshPermission);
+    if (eventApi.permissions.onRemoved) eventApi.permissions.onRemoved.addListener(refreshPermission);
   }
 
-  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
-    chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+  if (eventApi && eventApi.runtime && eventApi.runtime.onMessage) {
+    eventApi.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       if (!message || message.type !== "lt-open-panel") return;
       if (panelEmbed) return;
       openGlobalPanel();

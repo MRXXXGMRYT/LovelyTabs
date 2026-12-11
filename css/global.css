@@ -145,9 +145,9 @@ html.ltg-cursor-anim * {
 #lovelytabs-global .cat-treat {
   position: fixed !important;
   z-index: 6;
-  width: 32px !important;
-  height: 32px !important;
-  margin: -16px 0 0 -16px !important;
+  width: var(--treat-size, 32px) !important;
+  height: var(--treat-size, 32px) !important;
+  margin: calc(var(--treat-size, 32px) * -0.5) 0 0 calc(var(--treat-size, 32px) * -0.5) !important;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
